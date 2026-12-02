@@ -20,6 +20,33 @@ from mcp.server import MCPServer
 from .api import AuthError, LiftoffAPI
 from .catalog import Catalog
 from .exercises import build_exercise
+from .nutrition import (
+    FOOD_LOGS_BY_DATE,
+    FOODS,
+    MACRO_GOALS,
+    build_custom_food,
+    build_food_log,
+    build_goal_payload,
+    build_manual_log,
+    create_custom_food,
+    day_query,
+    delete_log,
+    describe_log,
+    find_food,
+    goals_from_api,
+    log_food,
+    normalise_meal,
+    remove_food,
+    resolve_date,
+    resolve_time_zone,
+    set_goals,
+    summarise_day,
+    summarise_entry,
+    summarise_food,
+)
+from .nutrition import (
+    catalogue as food_catalogue,
+)
 from .routines import (
     create_routine,
     delete_routine,
@@ -71,11 +98,22 @@ Rules that matter:
   and `schedule_get` (concrete workouts on dates). Use `schedule_add_workout`
   to put a saved routine on a date; `schedule_set_week` to set the template.
   Both are dry-run unless `confirm=true`.
+- Nutrition is a diary plus a macro goal. `nutrition_day` reviews today (or a
+  date), `nutrition_foods` finds saved foods, and `nutrition_log_food` writes
+  one entry. Catalogue macros are per 100 g; the tool scales them to the serving
+  you ask for. `nutrition_log_food`, `nutrition_delete_log`,
+  `nutrition_create_food` and `nutrition_set_goals` are dry-run unless
+  `confirm=true`.
 
 Typical flow for "make me a push routine with bench 3x8 at 80kg and dips 3x10":
 1. `exercises_search` if a name is uncertain.
 2. `routine_create` without confirm -> inspect the preview.
 3. `routine_create` with confirm=true -> written to Liftoff.
+
+Typical flow for "log 150g of salmon for dinner":
+1. `nutrition_foods` with "salmon" -> the saved food and its per-100g macros.
+2. `nutrition_log_food` with food and grams, no confirm -> inspect the preview.
+3. Repeat with confirm=true -> written to today's diary.
 """
 
 mcp = MCPServer("liftoff", instructions=INSTRUCTIONS)
@@ -258,6 +296,262 @@ def bodyweights_list(since: str | None = None, until: str | None = None) -> dict
     so gaps are rest days, not missing data.
     """
     return list_bodyweights(_api(), since=since, until=until)
+
+
+@mcp.tool()
+def nutrition_foods(query: str | None = None, limit: int = 50) -> dict[str, Any]:
+    """Search the foods you have saved or used in Liftoff (macros per 100 g).
+
+    Read-only. `query` matches the name or brand; omit it for the whole
+    catalogue. The macros are per 100 g/ml, so use `grams` or `servings` with
+    `nutrition_log_food` rather than copying them as a serving.
+    """
+    return food_catalogue(_api(), query=query, limit=limit)
+
+
+@mcp.tool()
+def nutrition_day(date: str | None = None, time_zone: str | None = None) -> dict[str, Any]:
+    """Review one day's food diary: meals, totals and the remainder of the goals.
+
+    Read-only. `date` is today (default), yesterday or yyyy-MM-dd. `time_zone`
+    is an IANA name such as Europe/London; it defaults to LIFTOFF_TIME_ZONE or
+    Europe/London. Each entry carries the id used by `nutrition_delete_log`.
+    """
+    api = _api()
+    zone = resolve_time_zone(time_zone)
+    day = resolve_date(date, zone)
+    entries = list(api.query(FOOD_LOGS_BY_DATE, day_query(day, zone)) or [])
+    goals = api.query(MACRO_GOALS) or {}
+    return summarise_day(day, zone, entries, goals)
+
+
+@mcp.tool()
+def nutrition_goals() -> dict[str, Any]:
+    """Read the four daily goals: calories, protein, carbs and fat.
+
+    Read-only. `nutrition_set_goals` changes them.
+    """
+    return {"goals": goals_from_api(_api().query(MACRO_GOALS) or {})}
+
+
+@mcp.tool()
+def nutrition_log_food(
+    food: str | None = None,
+    name: str | None = None,
+    meal: str | None = None,
+    grams: float | None = None,
+    servings: float | None = None,
+    calories: float | None = None,
+    protein_g: float | None = None,
+    carbs_g: float | None = None,
+    fat_g: float | None = None,
+    fiber_g: float = 0,
+    saturated_fat_g: float = 0,
+    trans_fat_g: float = 0,
+    brand: str = "",
+    serving_size: float = 1,
+    serving_unit: str = "serving",
+    confirm: bool = False,
+) -> dict[str, Any]:
+    """Log one food to today's diary (dry-run unless confirm=true).
+
+    Either pass `food` (a saved food name or id from `nutrition_foods`), or pass
+    a `name` plus `calories`, `protein_g`, `carbs_g` and `fat_g`.
+
+    With `food`, the catalogue's per-100 g macros are scaled to `grams` (e.g.
+    150 g) or to `servings` portions; passing neither logs one portion. With a
+    manual food, `serving_size`/`serving_unit` describe the serving those macros
+    are for (default 1 serving).
+
+    `meal` is breakfast, lunch, dinner, snack or uncategorized; omit it to infer
+    from the time of day. Nothing is written until `confirm=true`.
+    """
+    api = _api()
+    meal_type = normalise_meal(meal)
+    if food:
+        matched = find_food(list(api.query(FOODS) or []), food)
+        payload = build_food_log(matched, meal=meal_type, grams=grams, servings=servings)
+    else:
+        if not name:
+            raise ValueError("Pass `food` (a saved food) or a `name` with explicit macros.")
+        missing = [
+            label
+            for label, value in (
+                ("calories", calories),
+                ("protein_g", protein_g),
+                ("carbs_g", carbs_g),
+                ("fat_g", fat_g),
+            )
+            if value is None
+        ]
+        if missing:
+            raise ValueError("A manual food needs " + ", ".join(missing) + " (or pass `food`).")
+        payload = build_manual_log(
+            name=name,
+            meal=meal_type,
+            calories=calories,
+            protein_g=protein_g,
+            carbs_g=carbs_g,
+            fat_g=fat_g,
+            fiber_g=fiber_g,
+            saturated_fat_g=saturated_fat_g,
+            trans_fat_g=trans_fat_g,
+            brand=brand,
+            serving_size=serving_size,
+            serving_unit=serving_unit,
+        )
+    summary = describe_log(payload)
+    if not confirm:
+        return {
+            "dry_run": True,
+            "would_log": payload,
+            "summary": summary,
+            "note": "Nothing was written. Call again with confirm=true to log it.",
+        }
+    created = log_food(api, payload)
+    return {"dry_run": False, "summary": summary, "logged": created}
+
+
+@mcp.tool()
+def nutrition_delete_log(
+    entry_id: str,
+    date: str | None = None,
+    time_zone: str | None = None,
+    confirm: bool = False,
+) -> dict[str, Any]:
+    """Delete one food-log entry by id (dry-run unless confirm=true).
+
+    Read `nutrition_day` first to get the id. Pass `date`/`time_zone` to make
+    the preview show the entry that would go; either way the API returns the
+    deleted entry when you confirm. Deletion cannot be undone.
+    """
+    api = _api()
+    preview: dict[str, Any] = {"entry_id": entry_id}
+    if date:
+        zone = resolve_time_zone(time_zone)
+        day = resolve_date(date, zone)
+        entries = list(api.query(FOOD_LOGS_BY_DATE, day_query(day, zone)) or [])
+        found = next((entry for entry in entries if str(entry.get("id")) == str(entry_id)), None)
+        if found:
+            preview["entry"] = summarise_entry(found)
+        else:
+            preview["note"] = "No entry with that id on that date."
+    if not confirm:
+        return {
+            "dry_run": True,
+            "would_delete": preview,
+            "note": "Nothing was deleted. Call again with confirm=true to delete it.",
+        }
+    deleted = delete_log(api, entry_id)
+    return {"dry_run": False, "deleted": deleted}
+
+
+@mcp.tool()
+def nutrition_create_food(
+    name: str,
+    calories: float,
+    protein_g: float,
+    carbs_g: float,
+    fat_g: float,
+    fiber_g: float = 0,
+    saturated_fat_g: float = 0,
+    trans_fat_g: float = 0,
+    brand: str = "",
+    serving_grams: float = 100,
+    meal: str = "UNCATEGORIZED",
+    confirm: bool = False,
+) -> dict[str, Any]:
+    """Create a custom food in your Liftoff catalogue (dry-run unless confirmed).
+
+    Use this when a food is not in `nutrition_foods` and you will log it more
+    than once. Macros are per 100 g/ml, matching Liftoff's catalogue.
+    `serving_grams` is the portion Liftoff shows (default 100 g); it does not
+    scale the macros. Nothing is written until `confirm=true`.
+    """
+    payload = build_custom_food(
+        name=name,
+        meal=normalise_meal(meal),
+        calories=calories,
+        protein_g=protein_g,
+        carbs_g=carbs_g,
+        fat_g=fat_g,
+        fiber_g=fiber_g,
+        saturated_fat_g=saturated_fat_g,
+        trans_fat_g=trans_fat_g,
+        brand=brand,
+        serving_grams=serving_grams,
+    )
+    if not confirm:
+        return {
+            "dry_run": True,
+            "would_create": payload,
+            "note": "Nothing was written. Call again with confirm=true to create it.",
+        }
+    created = create_custom_food(_api(), payload)
+    return {"dry_run": False, "created": created}
+
+
+@mcp.tool()
+def nutrition_delete_food(food_id: str, confirm: bool = False) -> dict[str, Any]:
+    """Remove a food from your saved catalogue (dry-run unless confirm=true).
+
+    Pass the id from `nutrition_foods`. A custom food is deleted; a food that was
+    only saved/bookmarked is unsaved from your list. The diary entries already
+    logged from it are not touched.
+    """
+    api = _api()
+    foods = list(api.query(FOODS) or [])
+    food = next((item for item in foods if str(item.get("id")) == str(food_id)), None)
+    if food is None:
+        raise ValueError(f"No saved food with id {food_id!r}; check `nutrition_foods`.")
+    action = "delete_custom_food" if food.get("isCustom") else "unsave_food"
+    if not confirm:
+        return {
+            "dry_run": True,
+            "would_remove": summarise_food(food),
+            "action": action,
+            "note": "Nothing was changed. Call again with confirm=true to remove it.",
+        }
+    result = remove_food(api, food)
+    return {"dry_run": False, "action": action, "removed": summarise_food(food), "result": result}
+
+
+@mcp.tool()
+def nutrition_set_goals(
+    calories: float,
+    protein_g: float,
+    carbs_g: float,
+    fat_g: float,
+    confirm: bool = False,
+) -> dict[str, Any]:
+    """Set the four daily macro goals (dry-run unless confirm=true).
+
+    All four are required because the app stores them together. The preview
+    shows the current goals beside the new ones; nothing changes until you call
+    again with `confirm=true`.
+    """
+    api = _api()
+    current = goals_from_api(api.query(MACRO_GOALS) or {})
+    payload = build_goal_payload(
+        calories=calories, protein_g=protein_g, carbs_g=carbs_g, fat_g=fat_g
+    )
+    preview = {
+        "current": current,
+        "new": {
+            "calories": calories,
+            "protein_g": protein_g,
+            "carbs_g": carbs_g,
+            "fat_g": fat_g,
+        },
+    }
+    if not confirm:
+        return {
+            "dry_run": True,
+            "would_set": preview,
+            "note": "Nothing was written. Call again with confirm=true to set them.",
+        }
+    updated = set_goals(api, payload)
+    return {"dry_run": False, "goals": updated}
 
 
 @mcp.tool()

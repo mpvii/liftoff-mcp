@@ -97,6 +97,12 @@ def _save_tokens(tokens: Tokens) -> None:
 
 
 def _parse_batch(body: str, procedure: str) -> Any:
+    lowered = body.lower()
+    if "vercel security checkpoint" in lowered or "failed to verify your browser" in lowered:
+        raise LiftoffError(
+            "Liftoff is rate-limiting requests from this machine (Vercel security "
+            "checkpoint). Wait a few minutes and try again."
+        )
     try:
         batch = json.loads(body)
     except ValueError as exc:

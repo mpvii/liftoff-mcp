@@ -18,6 +18,14 @@ converts on the way out and on the way back in (`weight_lb` is included for refe
 | `liftoff_exercise_delete` | **write** | Removes a custom exercise by id (dry-run unless confirmed) |
 | `liftoff_workouts_list` | read | Newest first, windowed, filtered by exercise |
 | `liftoff_bodyweights_list` | read | Recorded bodyweights in kg |
+| `liftoff_nutrition_foods` | read | Saved foods and their macros per 100 g |
+| `liftoff_nutrition_day` | read | One day's food diary, meal totals and goal remainder |
+| `liftoff_nutrition_goals` | read | Daily calorie, protein, carb and fat goals |
+| `liftoff_nutrition_log_food` | **write** | Logs a food by saved name/id or explicit macros |
+| `liftoff_nutrition_delete_log` | **write** | Deletes a diary entry by id (dry-run unless confirmed) |
+| `liftoff_nutrition_create_food` | **write** | Adds a custom food to the catalogue (dry-run unless confirmed) |
+| `liftoff_nutrition_delete_food` | **write** | Deletes a custom food or unsaves a bookmarked one |
+| `liftoff_nutrition_set_goals` | **write** | Sets the four daily macro goals (dry-run unless confirmed) |
 | `liftoff_routine_create` | **write** | Creates a routine (dry-run unless `confirm=true`) |
 | `liftoff_routine_update` | **write** | Full replacement (Liftoff has no partial edit) |
 | `liftoff_routine_delete` | **write** | Deletes by name or id (dry-run unless `confirm=true`) |
@@ -50,6 +58,8 @@ The same router exposes mutations that the app itself uses:
   `updateWorkout` (concrete scheduled sessions)
 - `workoutSchedule.addOneOff` (an ad-hoc workout with no saved routine)
 - `workoutSchedule.startPlan` / `editPlan` / `deletePlan` (generated plan)
+- `food.getFoodLogsByDate` / `getUserFoods` / `getMacroGoals` (diary, catalogue, goals)
+- `food.logFoodItem` / `deleteFoodLog` / `createCustomFood` / `editMacroGoals`
 - `post.create` / `post.remove` (logged workouts — not wired up yet)
 
 `createExercise` needs `name`, `exerciseTypes`, `muscle`, `primaryMuscles[]`,
@@ -61,6 +71,13 @@ id that routines need.
 
 The required input shapes were derived from the API's own Zod validation errors
 (see `scripts/discover.py`) and verified with a create → read → delete round trip.
+
+Nutrition lives in the same router. The saved-food catalogue (`food.getUserFoods`)
+stores macros **per 100 g/ml**, while `food.logFoodItem` stores the macros for the
+serving actually eaten. `nutrition_log_food` does that scaling: `grams=150` or
+`servings=2` against a saved food, or explicit macros for a manual entry. The diary
+read (`food.getFoodLogsByDate`) takes a date and an IANA time zone, so `nutrition_day`
+defaults to today in `LIFTOFF_TIME_ZONE` (Europe/London unless set).
 
 ## Auth
 
@@ -77,6 +94,7 @@ Environment overrides:
 
 - `LIFTOFF_REFRESH_TOKEN` — headless refresh token (never persisted)
 - `LIFTOFF_API_BASE` — override the version-pinned host if Liftoff retires it
+- `LIFTOFF_TIME_ZONE` — diary day boundary (default `Europe/London`)
 
 ## Install
 
@@ -123,6 +141,11 @@ Then the tools appear as `liftoff_status`, `liftoff_routines_list`,
 The agent calls `routine_create` without `confirm`, gets a preview, then repeats the
 call with `confirm=true`. The routine appears in the Liftoff app immediately.
 
+> "Log 150 g of salmon for dinner and tell me what's left today."
+
+`nutrition_foods` resolves the saved food, `nutrition_log_food` previews the scaled
+macros, and the confirmed write shows up in `nutrition_day` beside the goal remainder.
+
 ## Development
 
 ```sh
@@ -141,6 +164,10 @@ executing it, and an invalid POST returns the Zod field list without side effect
 - Liftoff is unofficial and version-pinned. If calls fail with "server is
   deprecated", set `LIFTOFF_API_BASE` to the host the current app uses.
 - `routine_update` replaces the whole routine; there is no partial edit procedure.
+- `nutrition_foods` is your saved/recent food catalogue, not Liftoff's global food
+  database. For anything else, pass explicit macros to `nutrition_log_food` or add
+  it with `nutrition_create_food`.
+- Nutrition writes go to the current time; the tool does not backdate entries.
 - Exercise names resolve against your own history and routines. A brand-new
   exercise that you have never logged is not in the catalogue — create it first
   with `exercise_create` (or it will fail to resolve).

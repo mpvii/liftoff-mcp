@@ -9,9 +9,10 @@ adds the mutations the iOS/Android app uses.
 1. **Kilograms at the boundary.** Tools take and return kg. Liftoff stores
    pounds; `units.py` converts. `weight_lb` is reference only — never report it
    as a kilogram figure.
-2. **Writes are gated.** Every write tool — routines, exercises, schedule and
-   plan — returns a preview and writes nothing unless `confirm=true`. Keep it
-   that way. A test must never call a write with `confirm=true`.
+2. **Writes are gated.** Every write tool — routines, exercises, schedule,
+   plan and nutrition — returns a preview and writes nothing unless
+   `confirm=true`. Keep it that way. A test must never call a write with
+   `confirm=true`.
 3. **No secrets in the repo.** Tokens live in
    `~/.config/liftoff-export/auth.json`, shared with the CLI. The server
    refreshes and rewrites them; never copy them into a file here or into logs.
@@ -30,6 +31,7 @@ src/liftoff_mcp/catalog.py   name -> exercise id resolution
 src/liftoff_mcp/exercises.py custom-exercise payload + validation
 src/liftoff_mcp/routines.py  preset build/decode + write flows
 src/liftoff_mcp/schedule.py  weekly template + concrete scheduled workouts + plan
+src/liftoff_mcp/nutrition.py food diary, saved-food catalogue, macro goals
 src/liftoff_mcp/workouts.py  read-only workout and bodyweight views
 src/liftoff_mcp/server.py    MCPServer tools (stdio by default)
 scripts/discover.py          safe 405/Zod probe for new procedures
@@ -67,6 +69,17 @@ not touch the routine list. `generatedAt` is a superjson Date, so the request
 must carry `meta.values["workout.generatedAt"] = ["Date"]`; `LiftoffAPI.mutate`
 accepts `meta_values` for this. A `ONE_OFF` scheduled row has `type: ONE_OFF`,
 `userPresetId: null` and the workout inlined in `workout`.
+
+Nutrition is the `food.*` router: `food.getUserFoods` (saved catalogue),
+`food.getFoodLogsByDate` (`{date, timeZone}`, with `date` a full ISO datetime),
+`food.getMacroGoals`, `food.logFoodItem`, `food.deleteFoodLog`,
+`food.createCustomFood`, `food.deleteCustomFood`, `food.unsaveFood` and
+`food.editMacroGoals`. Catalogue macros are **per 100 g/ml**; `logFoodItem`
+expects the macros for the serving actually eaten, so scale by
+`grams / 100`. `logFoodItem` sets `loggedAt` itself; the diary read groups by
+the `date` and `timeZone` passed to it. `createCustomFood` also requires a
+`mealType` and returns `{food, foodLog}`; `deleteCustomFood` removes a custom
+food, while `unsaveFood` removes a bookmarked one and `saveFood` bookmarks.
 
 `deletePreset` takes a bare string id but returns `{preset}`; `deleteExercise`
 takes a bare string id and returns that id as a bare string. `createPreset`
