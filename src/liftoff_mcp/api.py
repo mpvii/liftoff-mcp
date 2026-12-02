@@ -22,7 +22,7 @@ from typing import Any
 
 import httpx
 
-DEFAULT_API_BASE = "https://v2-13-10.api.getgymbros.com"
+DEFAULT_API_BASE = "https://v2-18-5.api.getgymbros.com"
 USER_AGENT = "Liftoff/528 CFNetwork/3860.400.51 Darwin/25.3.0"
 AUTH_PATH = Path.home() / ".config" / "liftoff-export" / "auth.json"
 REFRESH_PROCEDURE = "user.refreshToken"

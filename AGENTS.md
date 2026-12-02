@@ -9,9 +9,9 @@ adds the mutations the iOS/Android app uses.
 1. **Kilograms at the boundary.** Tools take and return kg. Liftoff stores
    pounds; `units.py` converts. `weight_lb` is reference only — never report it
    as a kilogram figure.
-2. **Writes are gated.** `routine_create`, `routine_update` and
-   `routine_delete` return a preview and write nothing unless `confirm=true`.
-   Keep it that way. A test must never call a write with `confirm=true`.
+2. **Writes are gated.** Every write tool — routines, exercises, schedule and
+   plan — returns a preview and writes nothing unless `confirm=true`. Keep it
+   that way. A test must never call a write with `confirm=true`.
 3. **No secrets in the repo.** Tokens live in
    `~/.config/liftoff-export/auth.json`, shared with the CLI. The server
    refreshes and rewrites them; never copy them into a file here or into logs.
@@ -29,6 +29,7 @@ src/liftoff_mcp/units.py     kg <-> lb, exercise-type codes, cuids
 src/liftoff_mcp/catalog.py   name -> exercise id resolution
 src/liftoff_mcp/exercises.py custom-exercise payload + validation
 src/liftoff_mcp/routines.py  preset build/decode + write flows
+src/liftoff_mcp/schedule.py  weekly template + concrete scheduled workouts + plan
 src/liftoff_mcp/workouts.py  read-only workout and bodyweight views
 src/liftoff_mcp/server.py    MCPServer tools (stdio by default)
 scripts/discover.py          safe 405/Zod probe for new procedures
@@ -37,13 +38,27 @@ scripts/discover.py          safe 405/Zod probe for new procedures
 ## Verified API surface
 
 Queries: `post.getMyPosts`, `fitnessService.fetchUserPresetsWithFolders`,
-`fitnessService.fetchUserExercises`, `user.refreshToken`.
+`fitnessService.fetchUserExercises`, `user.refreshToken`, `schedule.getSchedule`,
+`workoutSchedule.get`.
 
 Mutations: `fitnessService.createPreset`, `fitnessService.editPreset`,
 `fitnessService.deletePreset`, `fitnessService.createExercise`,
-`fitnessService.deleteExercise`. `post.create` and `post.remove` exist but are
-not wired up: logging a workout also needs the workout-generator input, and a
-bad test write would land in the real training log.
+`fitnessService.deleteExercise`, `schedule.editSchedule`,
+`workoutSchedule.addWorkout` / `moveWorkout` / `removeWorkout` /
+`updateWorkout` / `startPlan` / `editPlan` / `deletePlan`. `post.create` and
+`post.remove` exist but are not wired up: logging a workout also needs the
+workout-generator input, and a bad test write would land in the real training log.
+
+The schedule API is on hosts from app 2.18.x; the default base is
+`https://v2-18-5.api.getgymbros.com`. `workoutSchedule.get` takes
+`{unit, from, to}` with `yyyy-MM-dd` dates. `addWorkout` takes
+`{userPresetId, date}`. The recurring template (`schedule.editSchedule`) takes
+`{timeZone, scheduleData:[{dayIndex, dayType, reminderOffsetMinutes,
+metadata?}]}`, where `dayType` is `USER_PRESET` / `REST` / `GENERATED_WORKOUT`
+and a preset day carries `metadata:{userPresetId}`. `dayIndex` is 0-6 with
+0 = Sunday. The endpoint upserts rather than replacing, and the client reads the
+latest entry per weekday. `startPlan` needs goal/style/day/equipment enums plus
+`workoutDuration` in seconds (minimum 600) and `workoutSplit: null`.
 
 `deletePreset` takes a bare string id but returns `{preset}`; `deleteExercise`
 takes a bare string id and returns that id as a bare string. `createPreset`

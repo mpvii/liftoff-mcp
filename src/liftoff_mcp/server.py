@@ -28,6 +28,22 @@ from .routines import (
     total_volume_kg,
     update_routine,
 )
+from .schedule import (
+    add_workout,
+    build_plan_payload,
+    build_update_payload,
+    build_week_payload,
+    check_date,
+    delete_plan,
+    edit_plan,
+    edit_week,
+    list_scheduled,
+    move_workout,
+    remove_workout,
+    start_plan,
+    update_workout,
+    week_schedule,
+)
 from .workouts import list_bodyweights, list_workouts
 
 INSTRUCTIONS = """\
@@ -49,6 +65,10 @@ Rules that matter:
   never logged is not in the catalogue — add it with `exercise_create` first.
   If a name is ambiguous the tool says so and lists the candidates; do not guess.
 - Liftoff assigns its own ids on create; the returned routine is authoritative.
+- The schedule is two things: `schedule_week` (the recurring weekday template)
+  and `schedule_get` (concrete workouts on dates). Use `schedule_add_workout`
+  to put a saved routine on a date; `schedule_set_week` to set the template.
+  Both are dry-run unless `confirm=true`.
 
 Typical flow for "make me a push routine with bench 3x8 at 80kg and dips 3x10":
 1. `exercises_search` if a name is uncertain.
@@ -301,6 +321,242 @@ def routine_delete(name_or_id: str, confirm: bool = False) -> dict[str, Any]:
     """
     api = _api()
     return delete_routine(api, name_or_id, confirm=confirm)
+
+
+@mcp.tool()
+def schedule_get(from_date: str, to_date: str, unit: str = "kg") -> dict[str, Any]:
+    """Scheduled workouts between two dates, grouped by day.
+
+    Read-only. Dates are ``yyyy-MM-dd``. Each workout carries the id used by
+    `schedule_move_workout` / `schedule_remove_workout`, the routine name and
+    whether it is completed or skipped.
+    """
+    return list_scheduled(_api(), from_date, to_date, unit=unit)
+
+
+@mcp.tool()
+def schedule_week() -> dict[str, Any]:
+    """The recurring weekly template: what each weekday is set to.
+
+    Read-only. A day is REST, a USER_PRESET (with the routine id the app will
+    run) or GENERATED_WORKOUT (from a Liftoff plan).
+    """
+    return week_schedule(_api())
+
+
+@mcp.tool()
+def schedule_add_workout(routine: str, date: str, confirm: bool = False) -> dict[str, Any]:
+    """Put a saved routine on a date (dry-run unless confirm=true).
+
+    `routine` is a routine name or id; `date` is yyyy-MM-dd. This creates a
+    concrete scheduled workout, which is what the calendar shows. Nothing is
+    written until the call is repeated with confirm=true.
+    """
+    api = _api()
+    preset = find_preset(api.presets(), routine)
+    day = check_date(date)
+    preview = {
+        "routine": preset.get("name"),
+        "routine_id": preset.get("id"),
+        "date": day,
+    }
+    if not confirm:
+        return {
+            "dry_run": True,
+            "would_schedule": preview,
+            "note": "Nothing was written. Call again with confirm=true to schedule it.",
+        }
+    scheduled = add_workout(api, str(preset.get("id")), day)
+    return {"dry_run": False, "scheduled": scheduled}
+
+
+@mcp.tool()
+def schedule_move_workout(
+    scheduled_workout_id: str, date: str, confirm: bool = False
+) -> dict[str, Any]:
+    """Move a scheduled workout to another date (dry-run unless confirm=true)."""
+    day = check_date(date)
+    preview = {"scheduled_workout_id": scheduled_workout_id, "date": day}
+    if not confirm:
+        return {
+            "dry_run": True,
+            "would_move": preview,
+            "note": "Nothing was written. Call again with confirm=true to move it.",
+        }
+    moved = move_workout(_api(), scheduled_workout_id, day)
+    return {"dry_run": False, "moved": moved}
+
+
+@mcp.tool()
+def schedule_remove_workout(
+    scheduled_workout_id: str, confirm: bool = False
+) -> dict[str, Any]:
+    """Remove a scheduled workout by id (dry-run unless confirm=true)."""
+    if not confirm:
+        return {
+            "dry_run": True,
+            "would_remove": {"scheduled_workout_id": scheduled_workout_id},
+            "note": "Nothing was deleted. Call again with confirm=true to remove it.",
+        }
+    removed = remove_workout(_api(), scheduled_workout_id)
+    return {"dry_run": False, "removed": removed}
+
+
+@mcp.tool()
+def schedule_set_week(
+    days: list[dict[str, Any]], time_zone: str = "Europe/London", confirm: bool = False
+) -> dict[str, Any]:
+    """Set the recurring weekly template (dry-run unless confirm=true).
+
+    `days` is a list of entries like::
+
+        {"day_index": 1, "type": "USER_PRESET", "routine": "Full Body A"}
+        {"day_index": 4, "type": "REST"}
+
+    ``day_index`` is 0-6 with 0 = Sunday. ``type`` is USER_PRESET, REST or
+    GENERATED_WORKOUT. A USER_PRESET needs ``routine`` (name or id). The app
+    reads the latest entry per weekday, so send one entry per day you change.
+    Nothing is written until the call is repeated with confirm=true.
+    """
+    api = _api()
+    presets = api.presets()
+    resolved: list[dict[str, Any]] = []
+    for day in days:
+        item = dict(day)
+        if str(item.get("type", "REST")).upper() == "USER_PRESET":
+            reference = item.get("routine") or item.get("routine_id")
+            if not reference:
+                raise ValueError("A USER_PRESET day needs a `routine` name or id.")
+            preset = find_preset(presets, str(reference))
+            item["routine_id"] = preset.get("id")
+            item["routine"] = preset.get("name")
+        resolved.append(item)
+
+    payload = build_week_payload(resolved, time_zone)
+    if not confirm:
+        return {
+            "dry_run": True,
+            "would_set": payload,
+            "resolved_days": [
+                {
+                    "day_index": day.get("day_index"),
+                    "type": str(day.get("type", "REST")).upper(),
+                    "routine": day.get("routine"),
+                    "routine_id": day.get("routine_id"),
+                }
+                for day in resolved
+            ],
+            "note": "Nothing was written. Call again with confirm=true to set it.",
+        }
+    updated = edit_week(api, resolved, time_zone)
+    return {"dry_run": False, "week": updated}
+
+
+@mcp.tool()
+def schedule_update_workout(
+    scheduled_workout_id: str,
+    unit: str = "kg",
+    removed: list[dict[str, Any]] | None = None,
+    swapped: list[dict[str, Any]] | None = None,
+    edits: list[dict[str, Any]] | None = None,
+    added: list[dict[str, Any]] | None = None,
+    confirm: bool = False,
+) -> dict[str, Any]:
+    """Edit the exercises inside a scheduled workout (dry-run unless confirmed).
+
+    This is the low-level session editor. Each entry uses the app's own shape:
+    ``removed``: {sectionIndex, exerciseIndex}; ``swapped``: {sectionIndex,
+    exerciseIndex, exerciseId}; ``edits``: {sectionIndex, exerciseIndex,
+    exerciseId, sets[]}; ``added``: {sectionIndex, exerciseId}. Sets use
+    {setIndex, setType, inputOne, inputTwo}.
+    """
+    payload = build_update_payload(
+        scheduled_workout_id,
+        removed=removed,
+        swapped=swapped,
+        edits=edits,
+        added=added,
+        unit=unit,
+    )
+    if not confirm:
+        return {
+            "dry_run": True,
+            "would_update": payload,
+            "note": "Nothing was written. Call again with confirm=true to apply it.",
+        }
+    updated = update_workout(_api(), payload)
+    return {"dry_run": False, "updated": updated}
+
+
+@mcp.tool()
+def plan_start(
+    goal: str,
+    styles: list[str],
+    available_days: list[int],
+    workouts_per_week: int,
+    focus_muscles: list[str] | None = None,
+    equipment: list[str] | None = None,
+    workout_duration_minutes: int = 60,
+    complexity: str = "INTERMEDIATE",
+    location: str = "LARGE_GYM",
+    unit: str = "kg",
+    confirm: bool = False,
+) -> dict[str, Any]:
+    """Generate a Liftoff training plan (dry-run unless confirm=true).
+
+    goal: BECOME_STRONGER | BUILD_MUSCLE | LOSE_WEIGHT | GET_TONED.
+    styles: BODYBUILDING | POWERLIFTING | CALISTHENICS | CIRCUIT_TRAINING |
+    HIIT | STRETCHING. available_days: 0-6 (0 = Sunday). This creates new
+    workouts and a schedule; it does not use your saved routines.
+    """
+    payload = build_plan_payload(
+        goal=goal,
+        styles=styles,
+        available_days=available_days,
+        workouts_per_week=workouts_per_week,
+        focus_muscles=focus_muscles or [],
+        equipment=equipment or [],
+        workout_duration_minutes=workout_duration_minutes,
+        complexity=complexity,
+        location=location,
+        unit=unit,
+    )
+    if not confirm:
+        return {
+            "dry_run": True,
+            "would_start": payload,
+            "note": "Nothing was written. Call again with confirm=true to generate the plan.",
+        }
+    started = start_plan(_api(), payload)
+    return {"dry_run": False, "plan": started}
+
+
+@mcp.tool()
+def plan_edit(
+    plan_id: str, changes: dict[str, Any], unit: str = "kg", confirm: bool = False
+) -> dict[str, Any]:
+    """Edit an existing generated plan (dry-run unless confirm=true)."""
+    if not confirm:
+        return {
+            "dry_run": True,
+            "would_edit": {"plan_id": plan_id, "changes": changes, "unit": unit},
+            "note": "Nothing was written. Call again with confirm=true to edit it.",
+        }
+    updated = edit_plan(_api(), plan_id, changes, unit=unit)
+    return {"dry_run": False, "plan": updated}
+
+
+@mcp.tool()
+def plan_delete(plan_id: str, confirm: bool = False) -> dict[str, Any]:
+    """Delete a generated plan by id (dry-run unless confirm=true)."""
+    if not confirm:
+        return {
+            "dry_run": True,
+            "would_delete": {"plan_id": plan_id},
+            "note": "Nothing was deleted. Call again with confirm=true to delete it.",
+        }
+    deleted = delete_plan(_api(), plan_id)
+    return {"dry_run": False, "deleted": deleted}
 
 
 def main() -> None:

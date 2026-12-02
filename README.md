@@ -21,6 +21,15 @@ converts on the way out and on the way back in (`weight_lb` is included for refe
 | `liftoff_routine_create` | **write** | Creates a routine (dry-run unless `confirm=true`) |
 | `liftoff_routine_update` | **write** | Full replacement (Liftoff has no partial edit) |
 | `liftoff_routine_delete` | **write** | Deletes by name or id (dry-run unless `confirm=true`) |
+| `liftoff_schedule_get` | read | Concrete scheduled workouts between two dates |
+| `liftoff_schedule_week` | read | Recurring weekday template (Mon A / Tue B / ...) |
+| `liftoff_schedule_add_workout` | **write** | Puts a saved routine on a date (dry-run unless confirmed) |
+| `liftoff_schedule_move_workout` | **write** | Moves a scheduled workout to another date |
+| `liftoff_schedule_remove_workout` | **write** | Removes a scheduled workout by id |
+| `liftoff_schedule_set_week` | **write** | Sets the weekday template (USER_PRESET / REST / GENERATED) |
+| `liftoff_schedule_update_workout` | **write** | Edits exercises inside a scheduled session |
+| `liftoff_plan_start` | **write** | Generates a Liftoff training plan (dry-run unless confirmed) |
+| `liftoff_plan_edit` / `liftoff_plan_delete` | **write** | Edits or deletes a generated plan |
 
 Every write tool returns the exact payload it would send and writes nothing until
 called again with `confirm=true`. Destructive changes are always previewed first.
@@ -35,6 +44,10 @@ The same router exposes mutations that the app itself uses:
 - `fitnessService.editPreset`
 - `fitnessService.deletePreset`
 - `fitnessService.createExercise` / `fitnessService.deleteExercise`
+- `schedule.getSchedule` / `schedule.editSchedule` (recurring weekday template)
+- `workoutSchedule.get` / `addWorkout` / `moveWorkout` / `removeWorkout` /
+  `updateWorkout` (concrete scheduled sessions)
+- `workoutSchedule.startPlan` / `editPlan` / `deletePlan` (generated plan)
 - `post.create` / `post.remove` (logged workouts — not wired up yet)
 
 `createExercise` needs `name`, `exerciseTypes`, `muscle`, `primaryMuscles[]`,
