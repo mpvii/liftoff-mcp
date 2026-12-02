@@ -66,11 +66,13 @@ Environment overrides:
 ## Install
 
 ```sh
-cd /Users/mark/repos/other/liftoff-mcp
+git clone https://github.com/mpvii/liftoff-mcp.git
+cd liftoff-mcp
 uv sync
 ```
 
-Register it with OpenCode (local stdio server):
+Register it with OpenCode (local stdio server). Replace `/path/to/liftoff-mcp`
+with the directory you cloned into:
 
 ```json
 {
@@ -78,13 +80,15 @@ Register it with OpenCode (local stdio server):
     "servers": {
       "liftoff": {
         "type": "local",
-        "command": ["/Users/mark/repos/other/liftoff-mcp/.venv/bin/liftoff-mcp"],
+        "command": ["/path/to/liftoff-mcp/.venv/bin/liftoff-mcp"],
         "environment": { "PATH": "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin" }
       }
     }
   }
 }
 ```
+
+You can also run it straight from the repo with `uv run liftoff-mcp`.
 
 Then the tools appear as `liftoff_status`, `liftoff_routines_list`,
 `liftoff_routine_create`, and so on.
