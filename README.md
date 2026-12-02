@@ -1,0 +1,110 @@
+# liftoff-mcp
+
+An MCP server for [Liftoff](https://getgymbros.com) (gymbros.com) that **reads and writes**
+your training data — unlike the upstream `liftoff-export` CLI, which is export-only.
+
+Weights are **kilograms** at the tool boundary. Liftoff stores pounds, so the server
+converts on the way out and on the way back in (`weight_lb` is included for reference).
+
+## What it can do
+
+| Tool | Access | Notes |
+| --- | --- | --- |
+| `liftoff_status` | read | Auth check, API host, routine/workout counts |
+| `liftoff_routines_list` | read | Names, ids, exercise and set counts, volume (kg) |
+| `liftoff_routine_show` | read | Every set decoded to kg/reps/seconds |
+| `liftoff_exercises_search` | read | Resolves names to Liftoff exercise ids |
+| `liftoff_workouts_list` | read | Newest first, windowed, filtered by exercise |
+| `liftoff_bodyweights_list` | read | Recorded bodyweights in kg |
+| `liftoff_routine_create` | **write** | Creates a routine (dry-run unless `confirm=true`) |
+| `liftoff_routine_update` | **write** | Full replacement (Liftoff has no partial edit) |
+| `liftoff_routine_delete` | **write** | Deletes by name or id (dry-run unless `confirm=true`) |
+
+Every write tool returns the exact payload it would send and writes nothing until
+called again with `confirm=true`. Destructive changes are always previewed first.
+
+## Why writing is possible
+
+The Liftoff app speaks tRPC at `/api/trpc/<procedure>`. The export CLI only uses the
+two read procedures (`post.getMyPosts`, `fitnessService.fetchUserPresetsWithFolders`).
+The same router exposes mutations that the app itself uses:
+
+- `fitnessService.createPreset`
+- `fitnessService.editPreset`
+- `fitnessService.deletePreset`
+- `post.create` / `post.remove` (logged workouts — not wired up yet)
+
+The required input shapes were derived from the API's own Zod validation errors
+(see `scripts/discover.py`) and verified with a create → read → delete round trip.
+
+## Auth
+
+It reuses the `liftoff-export` login, so there is nothing extra to sign in to:
+
+```sh
+liftoff-export auth login     # once
+```
+
+Tokens live in `~/.config/liftoff-export/auth.json`. The server refreshes them when
+they expire and writes the rotated tokens back, so the CLI stays logged in too.
+
+Environment overrides:
+
+- `LIFTOFF_REFRESH_TOKEN` — headless refresh token (never persisted)
+- `LIFTOFF_API_BASE` — override the version-pinned host if Liftoff retires it
+
+## Install
+
+```sh
+cd /Users/mark/repos/other/liftoff-mcp
+uv sync
+```
+
+Register it with OpenCode (local stdio server):
+
+```json
+{
+  "mcp": {
+    "servers": {
+      "liftoff": {
+        "type": "local",
+        "command": ["/Users/mark/repos/other/liftoff-mcp/.venv/bin/liftoff-mcp"],
+        "environment": { "PATH": "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin" }
+      }
+    }
+  }
+}
+```
+
+Then the tools appear as `liftoff_status`, `liftoff_routines_list`,
+`liftoff_routine_create`, and so on.
+
+## Example
+
+> "Create a push routine: bench press 3×8 at 80 kg, incline dumbbell press 3×10 at
+> 30 kg, dips 3×10 bodyweight."
+
+The agent calls `routine_create` without `confirm`, gets a preview, then repeats the
+call with `confirm=true`. The routine appears in the Liftoff app immediately.
+
+## Development
+
+```sh
+uv run pytest          # unit tests, no network
+uv run ruff check .
+uv run liftoff-mcp     # stdio
+uv run liftoff-mcp --transport streamable-http --port 8766
+```
+
+`scripts/discover.py` is the safe probe used to find procedure names and input
+schemas: a GET to a mutation returns 405 (`METHOD_NOT_SUPPORTED`) rather than
+executing it, and an invalid POST returns the Zod field list without side effects.
+
+## Caveats
+
+- Liftoff is unofficial and version-pinned. If calls fail with "server is
+  deprecated", set `LIFTOFF_API_BASE` to the host the current app uses.
+- `routine_update` replaces the whole routine; there is no partial edit procedure.
+- Exercise names resolve against your own history and routines. A brand-new
+  exercise that you have never logged is not in the catalogue.
+- Writing to Liftoff changes your real account. Preview, then confirm.

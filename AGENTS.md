@@ -1,0 +1,60 @@
+# AGENTS.md — liftoff-mcp
+
+An MCP server over the Liftoff (gymbros.com) tRPC API. It reads *and writes*
+your routines. The upstream `liftoff-export` CLI is export-only; this project
+adds the mutations the iOS/Android app uses.
+
+## Rules
+
+1. **Kilograms at the boundary.** Tools take and return kg. Liftoff stores
+   pounds; `units.py` converts. `weight_lb` is reference only — never report it
+   as a kilogram figure.
+2. **Writes are gated.** `routine_create`, `routine_update` and
+   `routine_delete` return a preview and write nothing unless `confirm=true`.
+   Keep it that way. A test must never call a write with `confirm=true`.
+3. **No secrets in the repo.** Tokens live in
+   `~/.config/liftoff-export/auth.json`, shared with the CLI. The server
+   refreshes and rewrites them; never copy them into a file here or into logs.
+4. **Exercise ids come from real data.** There is no catalogue procedure.
+   `Catalog.from_api` builds the list from logged workouts, saved routines and
+   the user's custom exercises. Do not invent ids.
+5. **`editPreset` is a full replacement.** There is no partial update procedure.
+   `routine_update` requires the complete exercise list; `routine_show` first.
+
+## Layout
+
+```
+src/liftoff_mcp/api.py       tRPC transport + token refresh (shared CLI auth)
+src/liftoff_mcp/units.py     kg <-> lb, exercise-type codes, cuids
+src/liftoff_mcp/catalog.py   name -> exercise id resolution
+src/liftoff_mcp/routines.py  preset build/decode + write flows
+src/liftoff_mcp/workouts.py  read-only workout and bodyweight views
+src/liftoff_mcp/server.py    MCPServer tools (stdio by default)
+scripts/discover.py          safe 405/Zod probe for new procedures
+```
+
+## Verified API surface
+
+Queries: `post.getMyPosts`, `fitnessService.fetchUserPresetsWithFolders`,
+`fitnessService.fetchUserExercises`, `user.refreshToken`.
+
+Mutations: `fitnessService.createPreset`, `fitnessService.editPreset`,
+`fitnessService.deletePreset`. `post.create` and `post.remove` exist but are not
+wired up: logging a workout also needs the workout-generator input, and a bad
+test write would land in the real training log.
+
+`deletePreset` takes a bare string id. `createPreset` needs `id`, `name`,
+`isPublic`, `exerciseData[]`; each exercise needs `exerciseIndex`, `exerciseName`,
+`exerciseId`, `exerciseTypes`, `superset`, `exerciseCuid`,
+`marketExerciseCuid`, `setsData[]`; each set needs `setIndex`, `setType`,
+`inputOne`, `inputTwo`. The server assigns the real preset id, so read it from
+the response.
+
+## Development
+
+```sh
+uv sync
+uv run pytest
+uv run ruff check .
+uv run liftoff-mcp            # stdio
+```
