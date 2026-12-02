@@ -13,8 +13,8 @@ Every write is previewed by the MCP layer unless ``confirm=true``.
 from __future__ import annotations
 
 import os
+from datetime import UTC, datetime, time, timedelta
 from datetime import date as date_type
-from datetime import datetime, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
@@ -89,8 +89,19 @@ def resolve_date(value: str | None, time_zone: str) -> str:
 
 
 def day_query(day: str, time_zone: str) -> dict[str, str]:
-    """The exact input ``food.getFoodLogsByDate`` takes."""
-    return {"date": f"{day}T00:00:00.000Z", "timeZone": time_zone}
+    """The exact input ``food.getFoodLogsByDate`` takes.
+
+    ``date`` is the start of that day in ``time_zone``, expressed as a UTC
+    instant so the API gets the right boundary in summer time and abroad.
+    """
+    local_start = datetime.combine(
+        date_type.fromisoformat(day), time.min, tzinfo=ZoneInfo(time_zone)
+    )
+    utc_start = local_start.astimezone(UTC)
+    return {
+        "date": utc_start.strftime("%Y-%m-%dT%H:%M:%S.000Z"),
+        "timeZone": time_zone,
+    }
 
 
 def normalise_meal(

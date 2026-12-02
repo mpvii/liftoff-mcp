@@ -55,6 +55,21 @@ def test_resolve_time_zone_and_date() -> None:
         nutrition.resolve_date("02/12/2026", "Europe/London")
 
 
+def test_day_query_uses_local_midnight() -> None:
+    assert nutrition.day_query("2026-12-02", "Europe/London") == {
+        "date": "2026-12-02T00:00:00.000Z",
+        "timeZone": "Europe/London",
+    }
+    assert nutrition.day_query("2026-07-01", "Europe/London") == {
+        "date": "2026-06-30T23:00:00.000Z",
+        "timeZone": "Europe/London",
+    }
+    assert nutrition.day_query("2026-12-02", "America/New_York") == {
+        "date": "2026-12-02T05:00:00.000Z",
+        "timeZone": "America/New_York",
+    }
+
+
 def test_normalise_meal_aliases_and_inference() -> None:
     assert nutrition.normalise_meal("Breakfast") == "BREAKFAST"
     assert nutrition.normalise_meal("snacks") == "SNACK"
