@@ -86,6 +86,13 @@ cd liftoff-mcp
 uv sync
 ```
 
+Versions are tagged; see [Releases](https://github.com/mpvii/liftoff-mcp/releases).
+To pin one, clone its tag:
+
+```sh
+git clone --branch v0.1.0 https://github.com/mpvii/liftoff-mcp.git
+```
+
 Register it with OpenCode (local stdio server). Replace `/path/to/liftoff-mcp`
 with the directory you cloned into:
 
