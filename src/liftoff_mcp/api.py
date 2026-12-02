@@ -34,6 +34,8 @@ USER_EXERCISES = "fitnessService.fetchUserExercises"
 CREATE_PRESET = "fitnessService.createPreset"
 EDIT_PRESET = "fitnessService.editPreset"
 DELETE_PRESET = "fitnessService.deletePreset"
+CREATE_EXERCISE = "fitnessService.createExercise"
+DELETE_EXERCISE = "fitnessService.deleteExercise"
 CREATE_POST = "post.create"
 REMOVE_POST = "post.remove"
 
@@ -260,6 +262,14 @@ class LiftoffAPI:
     def delete_preset(self, preset_id: str) -> dict[str, Any]:
         result = self.mutate(DELETE_PRESET, preset_id) or {}
         return result.get("preset", result)
+
+    def create_exercise(self, payload: dict[str, Any]) -> dict[str, Any]:
+        result = self.mutate(CREATE_EXERCISE, payload) or {}
+        return result.get("exercise", result)
+
+    def delete_exercise(self, exercise_id: str) -> Any:
+        # Unlike deletePreset, this returns the deleted id as a bare string.
+        return self.mutate(DELETE_EXERCISE, exercise_id)
 
 
 def _encode_input(value: Any) -> str:

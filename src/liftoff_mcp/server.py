@@ -19,6 +19,7 @@ from mcp.server import MCPServer
 
 from .api import AuthError, LiftoffAPI
 from .catalog import Catalog
+from .exercises import build_exercise
 from .routines import (
     create_routine,
     delete_routine,
@@ -36,15 +37,17 @@ Rules that matter:
 - Weights are KILOGRAMS at this boundary (matching the gym repo). Liftoff itself
   stores pounds; the tool converts both ways. `weight_lb` is included only for
   reference. Never report a pound value as kilograms.
-- Writes are dry-run by default. `routine_create`, `routine_update` and
-  `routine_delete` return exactly what would change and write nothing unless you
-  pass `confirm=true`. Preview first, then confirm.
+- Writes are dry-run by default. `routine_create`, `routine_update`,
+  `routine_delete`, `exercise_create` and `exercise_delete` return exactly what
+  would change and write nothing unless you pass `confirm=true`. Preview first,
+  then confirm.
 - Read the routine before replacing it: `routine_update` is a full replacement
   (Liftoff's editPreset has no partial mode), so fetch it with `routine_show`,
   edit the list, and pass the whole thing back.
 - Exercise names resolve against what you have actually logged plus your saved
-  routines, so "bench" finds "Incline Dumbbell Bench Press". If a name is
-  ambiguous the tool says so and lists the candidates; do not guess.
+  routines, so "bench" finds "Incline Dumbbell Bench Press". A movement you have
+  never logged is not in the catalogue — add it with `exercise_create` first.
+  If a name is ambiguous the tool says so and lists the candidates; do not guess.
 - Liftoff assigns its own ids on create; the returned routine is authoritative.
 
 Typical flow for "make me a push routine with bench 3x8 at 80kg and dips 3x10":
@@ -136,6 +139,69 @@ def exercises_search(query: str, limit: int = 10) -> dict[str, Any]:
         "count": len(matches),
         "exercises": [entry.as_dict() for entry in matches],
     }
+
+
+@mcp.tool()
+def exercise_create(
+    name: str,
+    exercise_type: str,
+    muscle: str,
+    primary_muscles: list[str],
+    secondary_muscles: list[str] | None = None,
+    equipment: list[str] | None = None,
+    difficulty: str = "BEGINNER",
+    instructions: str = "",
+    confirm: bool = False,
+) -> dict[str, Any]:
+    """Create a custom exercise in Liftoff (dry-run unless confirm=true).
+
+    Use this for movements that are not in your history yet — mobility drills,
+    med-ball throws, speed-stick swings. `exercise_type` is one of:
+    WR (weight & reps), BR (bodyweight & reps), DD (distance & duration),
+    WD (weight & distance), ND (no data — duration only; use `duration_s` when
+    adding it to a routine).
+
+    `muscle` is the broad group (Core, Hips, Shoulders, Full Body, ...);
+    `primary_muscles` is a non-empty list. The mutation returns the new
+    exercise with the id the routine tools need. Nothing is written until the
+    call is repeated with confirm=true.
+    """
+    payload = build_exercise(
+        name,
+        exercise_type,
+        muscle,
+        primary_muscles,
+        secondary_muscles=secondary_muscles,
+        equipment=equipment,
+        difficulty=difficulty,
+        instructions=instructions,
+    )
+    if not confirm:
+        return {
+            "dry_run": True,
+            "would_create": payload,
+            "note": "Nothing was written. Call again with confirm=true to create it.",
+        }
+    created = _api().create_exercise(payload)
+    return {"dry_run": False, "created": created}
+
+
+@mcp.tool()
+def exercise_delete(exercise_id: str, confirm: bool = False) -> dict[str, Any]:
+    """Delete a custom exercise by id (dry-run unless confirm=true).
+
+    Only custom exercises can be deleted; built-in catalogue entries are not
+    yours to remove. Deleting one that is still used by a routine may leave
+    that routine pointing at a missing id, so check first.
+    """
+    if not confirm:
+        return {
+            "dry_run": True,
+            "would_delete": {"exercise_id": exercise_id},
+            "note": "Nothing was deleted. Call again with confirm=true to delete it.",
+        }
+    deleted = _api().delete_exercise(str(exercise_id))
+    return {"dry_run": False, "deleted": deleted}
 
 
 @mcp.tool()

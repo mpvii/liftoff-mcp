@@ -27,6 +27,7 @@ adds the mutations the iOS/Android app uses.
 src/liftoff_mcp/api.py       tRPC transport + token refresh (shared CLI auth)
 src/liftoff_mcp/units.py     kg <-> lb, exercise-type codes, cuids
 src/liftoff_mcp/catalog.py   name -> exercise id resolution
+src/liftoff_mcp/exercises.py custom-exercise payload + validation
 src/liftoff_mcp/routines.py  preset build/decode + write flows
 src/liftoff_mcp/workouts.py  read-only workout and bodyweight views
 src/liftoff_mcp/server.py    MCPServer tools (stdio by default)
@@ -39,16 +40,24 @@ Queries: `post.getMyPosts`, `fitnessService.fetchUserPresetsWithFolders`,
 `fitnessService.fetchUserExercises`, `user.refreshToken`.
 
 Mutations: `fitnessService.createPreset`, `fitnessService.editPreset`,
-`fitnessService.deletePreset`. `post.create` and `post.remove` exist but are not
-wired up: logging a workout also needs the workout-generator input, and a bad
-test write would land in the real training log.
+`fitnessService.deletePreset`, `fitnessService.createExercise`,
+`fitnessService.deleteExercise`. `post.create` and `post.remove` exist but are
+not wired up: logging a workout also needs the workout-generator input, and a
+bad test write would land in the real training log.
 
-`deletePreset` takes a bare string id. `createPreset` needs `id`, `name`,
-`isPublic`, `exerciseData[]`; each exercise needs `exerciseIndex`, `exerciseName`,
-`exerciseId`, `exerciseTypes`, `superset`, `exerciseCuid`,
-`marketExerciseCuid`, `setsData[]`; each set needs `setIndex`, `setType`,
-`inputOne`, `inputTwo`. The server assigns the real preset id, so read it from
-the response.
+`deletePreset` takes a bare string id but returns `{preset}`; `deleteExercise`
+takes a bare string id and returns that id as a bare string. `createPreset`
+needs `id`, `name`, `isPublic`, `exerciseData[]`; each exercise needs
+`exerciseIndex`, `exerciseName`, `exerciseId`, `exerciseTypes`, `superset`,
+`exerciseCuid`, `marketExerciseCuid`, `setsData[]`; each set needs `setIndex`,
+`setType`, `inputOne`, `inputTwo`. The server assigns the real preset id, so
+read it from the response.
+
+`createExercise` needs `name`, `exerciseTypes`, `muscle`, `primaryMuscles[]`,
+`secondaryMuscles[]`, `equipment[]`, `difficulty`, `instructions`, `imageURI`,
+`avatarURI`. `equipment` is an enum (`MEDICINE_BALL`, `CROSSOVER_CABLE`,
+`HANDLE_BANDS`, `OTHER`, ...); an empty array is valid for bodyweight work.
+The returned object's `id` is the id routines must reference.
 
 ## Development
 

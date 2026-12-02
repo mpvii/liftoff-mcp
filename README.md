@@ -14,6 +14,8 @@ converts on the way out and on the way back in (`weight_lb` is included for refe
 | `liftoff_routines_list` | read | Names, ids, exercise and set counts, volume (kg) |
 | `liftoff_routine_show` | read | Every set decoded to kg/reps/seconds |
 | `liftoff_exercises_search` | read | Resolves names to Liftoff exercise ids |
+| `liftoff_exercise_create` | **write** | Adds a custom exercise (dry-run unless `confirm=true`) |
+| `liftoff_exercise_delete` | **write** | Removes a custom exercise by id (dry-run unless confirmed) |
 | `liftoff_workouts_list` | read | Newest first, windowed, filtered by exercise |
 | `liftoff_bodyweights_list` | read | Recorded bodyweights in kg |
 | `liftoff_routine_create` | **write** | Creates a routine (dry-run unless `confirm=true`) |
@@ -32,7 +34,15 @@ The same router exposes mutations that the app itself uses:
 - `fitnessService.createPreset`
 - `fitnessService.editPreset`
 - `fitnessService.deletePreset`
+- `fitnessService.createExercise` / `fitnessService.deleteExercise`
 - `post.create` / `post.remove` (logged workouts — not wired up yet)
+
+`createExercise` needs `name`, `exerciseTypes`, `muscle`, `primaryMuscles[]`,
+`secondaryMuscles[]`, `equipment[]`, `difficulty`, `instructions`, `imageURI`
+and `avatarURI`. `equipment` is an enum of app codes (`MEDICINE_BALL`,
+`CROSSOVER_CABLE`, `HANDLE_BANDS`, `OTHER`, ...), so `exercise_create` passes
+the codes through unchanged. The returned user exercise carries the generated
+id that routines need.
 
 The required input shapes were derived from the API's own Zod validation errors
 (see `scripts/discover.py`) and verified with a create → read → delete round trip.
@@ -106,5 +116,6 @@ executing it, and an invalid POST returns the Zod field list without side effect
   deprecated", set `LIFTOFF_API_BASE` to the host the current app uses.
 - `routine_update` replaces the whole routine; there is no partial edit procedure.
 - Exercise names resolve against your own history and routines. A brand-new
-  exercise that you have never logged is not in the catalogue.
+  exercise that you have never logged is not in the catalogue — create it first
+  with `exercise_create` (or it will fail to resolve).
 - Writing to Liftoff changes your real account. Preview, then confirm.
