@@ -18,6 +18,7 @@ converts on the way out and on the way back in (`weight_lb` is included for refe
 | `liftoff_exercise_delete` | **write** | Removes a custom exercise by id (dry-run unless confirmed) |
 | `liftoff_workouts_list` | read | Newest first, windowed, filtered by exercise |
 | `liftoff_bodyweights_list` | read | Recorded bodyweights in kg |
+| `liftoff_workout_log` | **write** | Logs a completed workout at the current time |
 | `liftoff_nutrition_foods` | read | Saved foods and their macros per 100 g |
 | `liftoff_nutrition_day` | read | One day's food diary, meal totals and goal remainder |
 | `liftoff_nutrition_goals` | read | Daily calorie, protein, carb and fat goals |
@@ -60,7 +61,8 @@ The same router exposes mutations that the app itself uses:
 - `workoutSchedule.startPlan` / `editPlan` / `deletePlan` (generated plan)
 - `food.getFoodLogsByDate` / `getUserFoods` / `getMacroGoals` (diary, catalogue, goals)
 - `food.logFoodItem` / `deleteFoodLog` / `createCustomFood` / `editMacroGoals`
-- `post.create` / `post.remove` (logged workouts — not wired up yet)
+- `post.create` (a completed workout, via `workout_log`; it stamps the post now)
+- `post.remove` (exists, but no tool exposes deletion of a real workout)
 
 `createExercise` needs `name`, `exerciseTypes`, `muscle`, `primaryMuscles[]`,
 `secondaryMuscles[]`, `equipment[]`, `difficulty`, `instructions`, `imageURI`
@@ -146,6 +148,24 @@ call with `confirm=true`. The routine appears in the Liftoff app immediately.
 `nutrition_foods` resolves the saved food, `nutrition_log_food` previews the scaled
 macros, and the confirmed write shows up in `nutrition_day` beside the goal remainder.
 
+> "Log today's Stack speed session as the Speed Training marker."
+
+`liftoff-sync-stack` reads the latest session from `stack-system-mcp`, checks
+whether a `Speed Training` workout already exists on that date, and only writes
+when the session is from today. It is a preview unless `--confirm` is passed.
+
+```sh
+STACK_SYSTEM_MCP=/path/to/stack-system-mcp/.venv/bin/stack-system-mcp \
+  uv run liftoff-sync-stack
+
+uv run liftoff-sync-stack --confirm
+```
+
+Liftoff timestamps `post.create` itself, so a session from an earlier day is
+reported as `stale` rather than written on the wrong date. Schedule the command
+late in the day (for example, with launchd or cron) so the marker lands on the
+session's own date.
+
 ## Development
 
 ```sh
@@ -168,6 +188,8 @@ executing it, and an invalid POST returns the Zod field list without side effect
   database. For anything else, pass explicit macros to `nutrition_log_food` or add
   it with `nutrition_create_food`.
 - Nutrition writes go to the current time; the tool does not backdate entries.
+- `workout_log` also goes to the current time. It cannot backdate a workout, so
+  the Stack sync only writes a session from today and reports older ones as stale.
 - Exercise names resolve against your own history and routines. A brand-new
   exercise that you have never logged is not in the catalogue — create it first
   with `exercise_create` (or it will fail to resolve).

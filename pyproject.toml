@@ -21,6 +21,7 @@ dev = ["pytest>=8.0", "ruff>=0.6"]
 
 [project.scripts]
 liftoff-mcp = "liftoff_mcp.server:main"
+liftoff-sync-stack = "liftoff_mcp.stack_sync:main"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/liftoff_mcp"]

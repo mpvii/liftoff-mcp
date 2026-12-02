@@ -10,9 +10,9 @@ adds the mutations the iOS/Android app uses.
    pounds; `units.py` converts. `weight_lb` is reference only — never report it
    as a kilogram figure.
 2. **Writes are gated.** Every write tool — routines, exercises, schedule,
-   plan and nutrition — returns a preview and writes nothing unless
-   `confirm=true`. Keep it that way. A test must never call a write with
-   `confirm=true`.
+   plan, nutrition and completed workouts — returns a preview and writes
+   nothing unless `confirm=true`. Keep it that way. A test must never call a
+   write with `confirm=true`.
 3. **No secrets in the repo.** Tokens live in
    `~/.config/liftoff-export/auth.json`, shared with the CLI. The server
    refreshes and rewrites them; never copy them into a file here or into logs.
@@ -32,7 +32,9 @@ src/liftoff_mcp/exercises.py custom-exercise payload + validation
 src/liftoff_mcp/routines.py  preset build/decode + write flows
 src/liftoff_mcp/schedule.py  weekly template + concrete scheduled workouts + plan
 src/liftoff_mcp/nutrition.py food diary, saved-food catalogue, macro goals
+src/liftoff_mcp/completed.py completed-workout payload via post.create
 src/liftoff_mcp/workouts.py  read-only workout and bodyweight views
+src/liftoff_mcp/stack_sync.py one-way Stack session -> completed marker
 src/liftoff_mcp/server.py    MCPServer tools (stdio by default)
 scripts/discover.py          safe 405/Zod probe for new procedures
 ```
@@ -47,9 +49,19 @@ Mutations: `fitnessService.createPreset`, `fitnessService.editPreset`,
 `fitnessService.deletePreset`, `fitnessService.createExercise`,
 `fitnessService.deleteExercise`, `schedule.editSchedule`,
 `workoutSchedule.addWorkout` / `moveWorkout` / `removeWorkout` /
-`updateWorkout` / `addOneOff` / `startPlan` / `editPlan` / `deletePlan`. `post.create` and
-`post.remove` exist but are not wired up: logging a workout also needs the
-workout-generator input, and a bad test write would land in the real training log.
+`updateWorkout` / `addOneOff` / `startPlan` / `editPlan` / `deletePlan`. `post.create` is
+wired to `workout_log` and the Stack sync; `post.remove` exists but no tool exposes
+deleting a real workout.
+
+`post.create` needs `content`, `sessionDuration`, `sessionNotes`, `public`, `tags`,
+`timeZone` and `exerciseData[]`; an exercise needs `exerciseIndex`, `exerciseName`,
+`exerciseId`, `exerciseTypes` and `setsData[]`; a set needs `setIndex`, `setType`,
+`inputOne` and `inputTwo`. It timestamps `startedAt`/`postedAt` itself — there is no
+date field in the schema — so a post cannot be backdated. `post.remove` also needs
+`wasPostedToday` and a full `workoutGenInput` (`equipment[]`, `duration`, `complexity`,
+`userSex`, `typeOfWorkout`); it was used only for the disposable create -> read ->
+delete verification. A `No Data` marker uses one set with `inputOne: 0` and
+`inputTwo: 900` (seconds).
 
 The schedule API is on hosts from app 2.18.x; the default base is
 `https://v2-18-5.api.getgymbros.com`. `workoutSchedule.get` takes

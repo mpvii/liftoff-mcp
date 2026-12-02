@@ -19,6 +19,7 @@ from mcp.server import MCPServer
 
 from .api import AuthError, LiftoffAPI
 from .catalog import Catalog
+from .completed import build_completed_post, create_completed
 from .exercises import build_exercise
 from .nutrition import (
     FOOD_LOGS_BY_DATE,
@@ -104,6 +105,9 @@ Rules that matter:
   you ask for. `nutrition_log_food`, `nutrition_delete_log`,
   `nutrition_create_food` and `nutrition_set_goals` are dry-run unless
   `confirm=true`.
+- `workout_log` writes a completed workout at the current time, dry-run unless
+  `confirm=true`. It cannot backdate. The Stack speed-session marker is normally
+  written by `liftoff-sync-stack`, which only syncs a session from today.
 
 Typical flow for "make me a push routine with bench 3x8 at 80kg and dips 3x10":
 1. `exercises_search` if a name is uncertain.
@@ -296,6 +300,49 @@ def bodyweights_list(since: str | None = None, until: str | None = None) -> dict
     so gaps are rest days, not missing data.
     """
     return list_bodyweights(_api(), since=since, until=until)
+
+
+@mcp.tool()
+def workout_log(
+    exercise: str,
+    sets: list[dict[str, Any]] | None = None,
+    session_duration_s: int = 15,
+    notes: str = "",
+    content: str = "",
+    public: bool = False,
+    tags: list[str] | None = None,
+    time_zone: str | None = None,
+    confirm: bool = False,
+) -> dict[str, Any]:
+    """Log a completed workout at the current time (dry-run unless confirm=true).
+
+    `exercise` is a name or an id from `exercises_search`. A no-data exercise
+    such as the "Speed Training" marker defaults to one 900 s set; a weighted
+    exercise needs sets like `{"weight_kg": 80, "reps": 8}`.
+
+    Liftoff timestamps the post itself, so this cannot backdate a workout. The
+    preview is the exact body; nothing is written until `confirm=true`.
+    """
+    api = _api()
+    catalog = Catalog.from_api(api)
+    found = catalog.by_id(exercise) or catalog.resolve(exercise)
+    payload = build_completed_post(
+        found,
+        sets,
+        session_duration_s=session_duration_s,
+        content=content,
+        notes=notes,
+        public=public,
+        tags=tags,
+        time_zone=time_zone,
+    )
+    if not confirm:
+        return {
+            "dry_run": True,
+            "would_log": payload,
+            "note": "Nothing was written. Call again with confirm=true to log it.",
+        }
+    return {"dry_run": False, "logged": create_completed(api, payload)}
 
 
 @mcp.tool()
