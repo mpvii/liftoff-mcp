@@ -45,7 +45,7 @@ Mutations: `fitnessService.createPreset`, `fitnessService.editPreset`,
 `fitnessService.deletePreset`, `fitnessService.createExercise`,
 `fitnessService.deleteExercise`, `schedule.editSchedule`,
 `workoutSchedule.addWorkout` / `moveWorkout` / `removeWorkout` /
-`updateWorkout` / `startPlan` / `editPlan` / `deletePlan`. `post.create` and
+`updateWorkout` / `addOneOff` / `startPlan` / `editPlan` / `deletePlan`. `post.create` and
 `post.remove` exist but are not wired up: logging a workout also needs the
 workout-generator input, and a bad test write would land in the real training log.
 
@@ -59,6 +59,14 @@ and a preset day carries `metadata:{userPresetId}`. `dayIndex` is 0-6 with
 0 = Sunday. The endpoint upserts rather than replacing, and the client reads the
 latest entry per weekday. `startPlan` needs goal/style/day/equipment enums plus
 `workoutDuration` in seconds (minimum 600) and `workoutSplit: null`.
+
+`addOneOff` is the ad-hoc path: `{date, workoutName, workout}` where `workout`
+has `titleTags[]`, `exercises[]` (`exerciseId`, `sets[]`), `equipment[]`,
+`complexity`, `duration` (minutes), `typeOfWorkout` and `generatedAt`. It does
+not touch the routine list. `generatedAt` is a superjson Date, so the request
+must carry `meta.values["workout.generatedAt"] = ["Date"]`; `LiftoffAPI.mutate`
+accepts `meta_values` for this. A `ONE_OFF` scheduled row has `type: ONE_OFF`,
+`userPresetId: null` and the workout inlined in `workout`.
 
 `deletePreset` takes a bare string id but returns `{preset}`; `deleteExercise`
 takes a bare string id and returns that id as a bare string. `createPreset`

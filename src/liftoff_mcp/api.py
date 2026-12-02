@@ -202,12 +202,25 @@ class LiftoffAPI:
     def query(self, procedure: str, value: Any = None) -> Any:
         return self._request("GET", procedure, value)
 
-    def mutate(self, procedure: str, value: Any) -> Any:
-        return self._request("POST", procedure, value)
+    def mutate(
+        self,
+        procedure: str,
+        value: Any,
+        *,
+        meta_values: dict[str, list[str]] | None = None,
+    ) -> Any:
+        return self._request("POST", procedure, value, meta_values=meta_values)
 
-    def _request(self, method: str, procedure: str, value: Any) -> Any:
+    def _request(
+        self,
+        method: str,
+        procedure: str,
+        value: Any,
+        *,
+        meta_values: dict[str, list[str]] | None = None,
+    ) -> Any:
         url = f"{self.base_url}/api/trpc/{procedure}"
-        body = _encode_input(value)
+        body = _encode_input(value, meta_values)
         try:
             resp = self._send(method, url, body)
             if resp.status_code == 401:
@@ -272,13 +285,17 @@ class LiftoffAPI:
         return self.mutate(DELETE_EXERCISE, exercise_id)
 
 
-def _encode_input(value: Any) -> str:
+def _encode_input(
+    value: Any, meta_values: dict[str, list[str]] | None = None
+) -> str:
     if value is None:
         envelope: dict[str, Any] = {
             "0": {"json": None, "meta": {"values": ["undefined"]}}
         }
     else:
         envelope = {"0": {"json": value}}
+        if meta_values:
+            envelope["0"]["meta"] = {"values": meta_values}
     return json.dumps(envelope, separators=(",", ":"))
 
 

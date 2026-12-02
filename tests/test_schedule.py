@@ -10,14 +10,14 @@ class FakeAPI:
         self.query_result = query_result
         self.mutate_result = mutate_result
         self.queries: list[tuple[str, object]] = []
-        self.mutations: list[tuple[str, object]] = []
+        self.mutations: list[tuple[str, object, dict]] = []
 
     def query(self, procedure: str, value=None):
         self.queries.append((procedure, value))
         return self.query_result
 
-    def mutate(self, procedure: str, value):
-        self.mutations.append((procedure, value))
+    def mutate(self, procedure: str, value, **kwargs):
+        self.mutations.append((procedure, value, kwargs))
         return self.mutate_result
 
 
@@ -133,4 +133,72 @@ def test_build_update_payload() -> None:
         "swapped": [],
         "edits": [],
         "added": [],
+    }
+
+
+def test_build_one_off_payload_encodes_kg_and_bodyweight() -> None:
+    payload = schedule.build_one_off_payload(
+        "2026-12-02",
+        "Hinge + Pull",
+        [
+            {
+                "exercise_id": "hex",
+                "name": "Hex Bar Deadlift",
+                "type": "WR",
+                "sets": [{"weight_kg": 150, "reps": 3}],
+            },
+            {
+                "exercise_id": "box",
+                "name": "Box Jump",
+                "type": "BR",
+                "sets": [{"reps": 3}],
+            },
+        ],
+        duration_minutes=50,
+        tags=["Strength"],
+        equipment=["BARBELL"],
+    )
+    assert payload["date"] == "2026-12-02"
+    assert payload["workoutName"] == "Hinge + Pull"
+    workout = payload["workout"]
+    assert workout["duration"] == 50
+    assert workout["typeOfWorkout"] == "FULL_BODY"
+    assert workout["titleTags"] == ["Strength"]
+    assert workout["equipment"] == ["BARBELL"]
+    assert workout["exercises"][0]["sets"][0]["inputOne"] == pytest.approx(
+        330.69, abs=0.01
+    )
+    assert workout["exercises"][1]["sets"][0]["inputOne"] == 0
+    assert "generatedAt" in workout
+
+
+def test_build_one_off_payload_validation() -> None:
+    with pytest.raises(ValueError, match="name"):
+        schedule.build_one_off_payload("2026-12-02", " ", [{"exercise_id": "x"}])
+    with pytest.raises(ValueError, match="at least one"):
+        schedule.build_one_off_payload("2026-12-02", "Test", [])
+    one_off = [
+        {
+            "exercise_id": "x",
+            "name": "X",
+            "type": "WR",
+            "sets": [{"weight_kg": 1, "reps": 1}],
+        }
+    ]
+    with pytest.raises(ValueError, match="type_of_workout"):
+        schedule.build_one_off_payload(
+            "2026-12-02", "Test", one_off, type_of_workout="NOPE"
+        )
+    with pytest.raises(ValueError, match="duration_minutes"):
+        schedule.build_one_off_payload(
+            "2026-12-02", "Test", one_off, duration_minutes=0
+        )
+
+
+def test_add_one_off_sends_date_meta() -> None:
+    api = FakeAPI(mutate_result={"id": "one"})
+    result = schedule.add_one_off(api, {"date": "2026-12-02"})
+    assert result == {"id": "one"}
+    assert api.mutations[0][2] == {
+        "meta_values": {"workout.generatedAt": ["Date"]}
     }

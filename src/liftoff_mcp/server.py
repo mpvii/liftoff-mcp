@@ -29,7 +29,9 @@ from .routines import (
     update_routine,
 )
 from .schedule import (
+    add_one_off,
     add_workout,
+    build_one_off_payload,
     build_plan_payload,
     build_update_payload,
     build_week_payload,
@@ -368,6 +370,78 @@ def schedule_add_workout(routine: str, date: str, confirm: bool = False) -> dict
         }
     scheduled = add_workout(api, str(preset.get("id")), day)
     return {"dry_run": False, "scheduled": scheduled}
+
+
+@mcp.tool()
+def schedule_add_one_off(
+    date: str,
+    workout_name: str,
+    exercises: list[dict[str, Any]],
+    duration_minutes: int = 50,
+    type_of_workout: str = "FULL_BODY",
+    complexity: str = "INTERMEDIATE",
+    tags: list[str] | None = None,
+    equipment: list[str] | None = None,
+    confirm: bool = False,
+) -> dict[str, Any]:
+    """Add a one-off workout to the calendar without saving a routine.
+
+    `exercises` is a list like::
+
+        {"name": "Hex Bar Deadlift",
+         "sets": [{"weight_kg": 150, "reps": 3}, ...]}
+
+    Bodyweight work can omit the weight (it is sent as 0 kg). Mobility work
+    uses ``{"duration_s": 60}``. This is the right tool for an ad-hoc session;
+    it does not appear in the routine list. Nothing is written until the call
+    is repeated with confirm=true.
+    """
+    api = _api()
+    catalog = Catalog.from_api(api)
+    resolved: list[dict[str, Any]] = []
+    for item in exercises:
+        reference = item.get("exercise_id") or item.get("name")
+        if not reference:
+            raise ValueError("Each exercise needs a `name` or `exercise_id`.")
+        exercise = catalog.by_id(str(reference)) if item.get("exercise_id") else None
+        if exercise is None:
+            exercise = catalog.resolve(str(item.get("name") or reference))
+        resolved.append(
+            {
+                "exercise_id": exercise.exercise_id,
+                "name": exercise.name,
+                "type": exercise.code,
+                "sets": item.get("sets") or [],
+            }
+        )
+
+    payload = build_one_off_payload(
+        date,
+        workout_name,
+        resolved,
+        duration_minutes=duration_minutes,
+        type_of_workout=type_of_workout,
+        complexity=complexity,
+        tags=tags,
+        equipment=equipment,
+    )
+    preview = {
+        "date": payload["date"],
+        "workout_name": payload["workoutName"],
+        "duration_minutes": payload["workout"]["duration"],
+        "type_of_workout": payload["workout"]["typeOfWorkout"],
+        "exercises": [
+            {"name": item["name"], "sets": item["sets"]} for item in resolved
+        ],
+    }
+    if not confirm:
+        return {
+            "dry_run": True,
+            "would_schedule": preview,
+            "note": "Nothing was written. Call again with confirm=true to schedule it.",
+        }
+    created = add_one_off(api, payload)
+    return {"dry_run": False, "scheduled": created}
 
 
 @mcp.tool()

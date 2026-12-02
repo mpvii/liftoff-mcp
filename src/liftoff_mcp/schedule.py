@@ -15,15 +15,17 @@ plan. They are exposed but not used by the default routine scheduling flow.
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Any
 
 from .api import LiftoffAPI
+from .units import encode_set
 
 SCHEDULE_GET = "schedule.getSchedule"
 SCHEDULE_EDIT = "schedule.editSchedule"
 WORKOUT_SCHEDULE_GET = "workoutSchedule.get"
 WORKOUT_SCHEDULE_ADD = "workoutSchedule.addWorkout"
+WORKOUT_SCHEDULE_ADD_ONE_OFF = "workoutSchedule.addOneOff"
 WORKOUT_SCHEDULE_MOVE = "workoutSchedule.moveWorkout"
 WORKOUT_SCHEDULE_REMOVE = "workoutSchedule.removeWorkout"
 WORKOUT_SCHEDULE_UPDATE = "workoutSchedule.updateWorkout"
@@ -53,6 +55,22 @@ STYLES = {
 COMPLEXITY = {"ADVANCED", "INTERMEDIATE", "BEGINNER"}
 LOCATIONS = {"LARGE_GYM", "SMALL_GYM", "GARAGE_GYM", "AT_HOME", "BODYWEIGHT"}
 MUSCLES = {"CHEST", "ARMS", "CORE", "LEGS", "SHOULDERS", "BACK"}
+WORKOUT_TYPES = {
+    "RECOVERED_MUSCLES",
+    "PUSH_PULL_LEGS",
+    "UPPER_LOWER",
+    "PULL",
+    "PUSH",
+    "LEGS",
+    "CHEST",
+    "BACK",
+    "SHOULDERS",
+    "ARMS",
+    "ABS",
+    "UPPER_BODY",
+    "FULL_BODY",
+    "CARDIO",
+}
 
 
 def check_date(value: str) -> str:
@@ -177,6 +195,104 @@ def edit_week(
 def add_workout(api: LiftoffAPI, preset_id: str, date: str) -> dict[str, Any]:
     payload = {"userPresetId": str(preset_id), "date": check_date(date)}
     return api.mutate(WORKOUT_SCHEDULE_ADD, payload) or {}
+
+
+def build_one_off_payload(
+    date: str,
+    workout_name: str,
+    exercises: list[dict[str, Any]],
+    *,
+    duration_minutes: int = 50,
+    type_of_workout: str = "FULL_BODY",
+    complexity: str = "INTERMEDIATE",
+    tags: list[str] | None = None,
+    equipment: list[str] | None = None,
+) -> dict[str, Any]:
+    """Build the ad-hoc workout object ``addOneOff`` expects.
+
+    Each exercise is a tool-level entry with ``exercise_id``, ``name``, ``type``
+    and ``sets`` (``weight_kg``/``reps``, or ``duration_s`` for mobility).  The
+    sets are encoded to Liftoff's pounds-and-reps pair here.
+    """
+    day = check_date(date)
+    name = str(workout_name).strip()
+    if not name:
+        raise ValueError("A one-off workout needs a name.")
+    if not exercises:
+        raise ValueError("A one-off workout needs at least one exercise.")
+
+    kind = str(type_of_workout).upper()
+    if kind not in WORKOUT_TYPES:
+        raise ValueError(
+            f"type_of_workout must be one of {', '.join(sorted(WORKOUT_TYPES))}."
+        )
+    level = str(complexity).upper()
+    if level not in COMPLEXITY:
+        raise ValueError(f"complexity must be one of {', '.join(sorted(COMPLEXITY))}.")
+    minutes = int(duration_minutes)
+    if minutes < 1:
+        raise ValueError("duration_minutes must be at least 1.")
+
+    built: list[dict[str, Any]] = []
+    for item in exercises:
+        code = str(item.get("type") or "WR")
+        exercise_id = str(item.get("exercise_id") or "").strip()
+        exercise_name = str(item.get("name") or "").strip()
+        if not exercise_id or not exercise_name:
+            raise ValueError("Each exercise needs an id and a name.")
+        raw_sets = item.get("sets") or []
+        if not raw_sets:
+            raise ValueError(f'"{exercise_name}" has no sets.')
+
+        sets = []
+        for set_index, raw in enumerate(raw_sets):
+            if not isinstance(raw, dict):
+                raise ValueError("Each set must be an object, e.g. {weight_kg: 80, reps: 8}")
+            if code in {"BR", "WR"} and not any(
+                key in raw for key in ("weight_kg", "weight_lb", "input_one", "input_two")
+            ):
+                raw = {**raw, "weight_kg": 0}
+            try:
+                input_one, input_two = encode_set(code, raw)
+            except ValueError as exc:
+                raise ValueError(f'"{exercise_name}" set {set_index + 1}: {exc}') from None
+            sets.append(
+                {
+                    "inputOne": input_one,
+                    "inputTwo": input_two,
+                    "setType": str(raw.get("type") or "normal").lower(),
+                }
+            )
+        built.append(
+            {
+                "exerciseId": exercise_id,
+                "exerciseName": exercise_name,
+                "exerciseTypes": code,
+                "sets": sets,
+            }
+        )
+
+    workout = {
+        "titleTags": [str(tag) for tag in tags or []],
+        "exercises": built,
+        "equipment": [str(item) for item in equipment or []],
+        "complexity": level,
+        "duration": minutes,
+        "typeOfWorkout": kind,
+        "generatedAt": datetime.now(UTC).isoformat().replace("+00:00", "Z"),
+    }
+    return {"date": day, "workout": workout, "workoutName": name}
+
+
+def add_one_off(api: LiftoffAPI, payload: dict[str, Any]) -> dict[str, Any]:
+    return (
+        api.mutate(
+            WORKOUT_SCHEDULE_ADD_ONE_OFF,
+            payload,
+            meta_values={"workout.generatedAt": ["Date"]},
+        )
+        or {}
+    )
 
 
 def move_workout(api: LiftoffAPI, scheduled_workout_id: str, date: str) -> Any:
