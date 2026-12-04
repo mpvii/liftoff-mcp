@@ -13,6 +13,7 @@ from __future__ import annotations
 import argparse
 import logging
 import os
+import sys
 from typing import Any
 
 from mcp.server import MCPServer
@@ -975,6 +976,14 @@ def plan_delete(plan_id: str, confirm: bool = False) -> dict[str, Any]:
 
 
 def main() -> None:
+    # `liftoff-mcp auth <cmd>` is the login path; hand it to the auth command
+    # before argparse treats "auth" as an unknown server argument.
+    if len(sys.argv) > 1 and sys.argv[1] == "auth":
+        from .auth import main as auth_main
+
+        auth_main(sys.argv[2:])
+        return
+
     # httpx logs every request at INFO; that is noise on the stdio transport.
     logging.getLogger("httpx").setLevel(logging.WARNING)
     parser = argparse.ArgumentParser(

@@ -83,14 +83,47 @@ defaults to today in `LIFTOFF_TIME_ZONE` (Europe/London unless set).
 
 ## Auth
 
-It reuses the `liftoff-export` login, so there is nothing extra to sign in to:
+Log in once, from this repo — no separate CLI to install:
 
 ```sh
-liftoff-export auth login     # once
+uv run liftoff-mcp-auth login     # email + password
+uv run liftoff-mcp-auth apple     # Sign in with Apple identity token
+uv run liftoff-mcp-auth refresh   # paste an existing refresh token
+uv run liftoff-mcp-auth capture   # capture a token from the phone app (proxy)
+uv run liftoff-mcp-auth status    # is a token stored?
+uv run liftoff-mcp-auth logout
 ```
 
-Tokens live in `~/.config/liftoff-export/auth.json`. The server refreshes them when
-they expire and writes the rotated tokens back, so the CLI stays logged in too.
+`uv run liftoff-mcp auth <command>` is the same thing.
+
+Tokens live in `~/.config/liftoff-mcp/auth.json` (mode 600). The server refreshes
+them when they expire and writes the rotated pair back. If you already have the
+old `~/.config/liftoff-export/auth.json`, it is read as a fallback, so an
+existing login keeps working.
+
+**Apple Sign-In accounts** have no password, so they need one token captured
+from the phone app. This repo does it for you:
+
+```sh
+brew install mitmproxy          # once; or: pipx install mitmproxy
+uv run liftoff-mcp-auth capture
+```
+
+`capture` starts a local mitmproxy, prints the phone steps (Wi-Fi proxy, then
+trust the certificate from `http://mitm.it`), waits for the Liftoff sign-in,
+saves the token and stops. **Afterwards remove the Wi-Fi proxy and the
+certificate from the phone.** While it runs the proxy can see other HTTPS
+traffic on the phone, so use a trusted network and only for this one login.
+
+If you already have a token (Proxyman, or a previous capture), pass it directly:
+
+```sh
+uv run liftoff-mcp-auth apple   --identity-token "$JWT"
+uv run liftoff-mcp-auth refresh --refresh-token "$RT"
+```
+
+**Google Sign-In accounts** also have no password; `capture` works for them too,
+or use `refresh` with a token you already have.
 
 Environment overrides:
 

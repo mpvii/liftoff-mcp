@@ -14,18 +14,41 @@ adds the mutations the iOS/Android app uses.
    nothing unless `confirm=true`. Keep it that way. A test must never call a
    write with `confirm=true`.
 3. **No secrets in the repo.** Tokens live in
-   `~/.config/liftoff-export/auth.json`, shared with the CLI. The server
-   refreshes and rewrites them; never copy them into a file here or into logs.
+   `~/.config/liftoff-mcp/auth.json`, minted by `liftoff-mcp-auth` (or
+   `liftoff-mcp auth`). The old `~/.config/liftoff-export/auth.json` is read as
+   a fallback. The server refreshes and rewrites them; never copy them into a
+   file here or into logs.
 4. **Exercise ids come from real data.** There is no catalogue procedure.
    `Catalog.from_api` builds the list from logged workouts, saved routines and
    the user's custom exercises. Do not invent ids.
 5. **`editPreset` is a full replacement.** There is no partial update procedure.
    `routine_update` requires the complete exercise list; `routine_show` first.
 
+## Calendar mirroring
+
+The user keeps their training schedule in Apple Calendar's **Home** calendar.
+When a tool writes a concrete dated workout (`schedule_add_workout`,
+`schedule_add_one_off`, `schedule_move_workout`, `plan_start`), mirror it:
+
+- **Calendar:** Home (the personal iCloud calendar, not Family or Work).
+- **Time:** 18:00–19:00 Europe/London unless the user says otherwise.
+- **Title:** `Gym — <workout name>`.
+- **Notes:** `Liftoff scheduled workout: <workout name>.`
+- **Mondays:** the recurring `Gym — Full Body A (Upper + Speed)` series at
+  18:00 is the standing Monday block. Do not create a second Monday event;
+  rename the series if the Monday routine changes.
+- Check the date first and skip if an equivalent event already exists.
+- When a scheduled workout is moved or removed, move or remove its calendar
+  event too.
+
+The Apple Calendar MCP writes immediately, so confirm the calendar and time
+once, then keep the schedule in sync without asking again.
+
 ## Layout
 
 ```
-src/liftoff_mcp/api.py       tRPC transport + token refresh (shared CLI auth)
+src/liftoff_mcp/api.py       tRPC transport + token refresh
+src/liftoff_mcp/auth.py      liftoff-mcp-auth: login, token storage, proxy capture
 src/liftoff_mcp/units.py     kg <-> lb, exercise-type codes, cuids
 src/liftoff_mcp/catalog.py   name -> exercise id resolution
 src/liftoff_mcp/exercises.py custom-exercise payload + validation
@@ -44,6 +67,17 @@ scripts/discover.py          safe 405/Zod probe for new procedures
 Queries: `post.getMyPosts`, `fitnessService.fetchUserPresetsWithFolders`,
 `fitnessService.fetchUserExercises`, `user.refreshToken`, `schedule.getSchedule`,
 `workoutSchedule.get`.
+
+Auth: `user.signIn` is a mutation taking
+`{provider, ...}` where `provider` is `gymbros` (`usernameOrEmail` + `password`),
+`apple` (`appleIdentityToken`, an Apple-issued JWT), `google` or `web`. It
+returns `{accessToken, refreshToken, accessTokenExpiresAt}`. There is no web
+login and no password-reset procedure, so Apple/Google accounts authenticate
+with a token captured once from the mobile app (`liftoff-mcp-auth apple` /
+`refresh`). `liftoff-mcp-auth capture` runs `mitmdump` locally, captures the
+app's `user.signIn` response and stores the refresh token; it needs mitmproxy
+on `PATH` (`brew install mitmproxy`) and the phone configured to proxy through
+this Mac for one login.
 
 Mutations: `fitnessService.createPreset`, `fitnessService.editPreset`,
 `fitnessService.deletePreset`, `fitnessService.createExercise`,

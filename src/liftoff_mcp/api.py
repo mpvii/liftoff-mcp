@@ -4,10 +4,12 @@ The upstream app talks tRPC over HTTP at ``/api/trpc/<procedure>`` using the
 batch envelope ``{"0": {"json": <input>}}``. Queries are GETs with the input in
 the query string; mutations are POSTs with the same envelope as the JSON body.
 
-Auth is shared with the ``liftoff-export`` CLI: the refresh token lives in
-``~/.config/liftoff-export/auth.json``. A refresh writes the rotated tokens
-back, so the CLI stays logged in too. ``LIFTOFF_REFRESH_TOKEN`` takes
-precedence and is never persisted; ``LIFTOFF_API_BASE`` overrides the host.
+Tokens live in ``~/.config/liftoff-mcp/auth.json`` and are minted by the
+``liftoff-mcp-auth`` command in :mod:`liftoff_mcp.auth` — no separate CLI is
+needed. The old ``~/.config/liftoff-export/auth.json`` is still read if the new
+file is absent, so existing users keep working. A refresh writes the rotated
+tokens back. ``LIFTOFF_REFRESH_TOKEN`` takes precedence and is never persisted;
+``LIFTOFF_API_BASE`` overrides the host.
 """
 
 from __future__ import annotations
@@ -24,7 +26,8 @@ import httpx
 
 DEFAULT_API_BASE = "https://v2-18-5.api.getgymbros.com"
 USER_AGENT = "Liftoff/528 CFNetwork/3860.400.51 Darwin/25.3.0"
-AUTH_PATH = Path.home() / ".config" / "liftoff-export" / "auth.json"
+AUTH_PATH = Path.home() / ".config" / "liftoff-mcp" / "auth.json"
+LEGACY_AUTH_PATH = Path.home() / ".config" / "liftoff-export" / "auth.json"
 REFRESH_PROCEDURE = "user.refreshToken"
 
 # Procedures this server uses. Read ones are queries; write ones are mutations.
@@ -80,12 +83,14 @@ class Tokens:
 
 
 def _load_tokens() -> Tokens | None:
-    if not AUTH_PATH.exists():
-        return None
-    try:
-        return Tokens.from_file(json.loads(AUTH_PATH.read_text(encoding="utf-8")))
-    except (OSError, ValueError):
-        return None
+    for path in (AUTH_PATH, LEGACY_AUTH_PATH):
+        if not path.exists():
+            continue
+        try:
+            return Tokens.from_file(json.loads(path.read_text(encoding="utf-8")))
+        except (OSError, ValueError):
+            continue
+    return None
 
 
 def _save_tokens(tokens: Tokens) -> None:
@@ -94,6 +99,14 @@ def _save_tokens(tokens: Tokens) -> None:
     tmp.write_text(json.dumps(tokens.to_file(), indent=2), encoding="utf-8")
     os.chmod(tmp, 0o600)
     tmp.replace(AUTH_PATH)
+
+
+def _clear_tokens() -> None:
+    for path in (AUTH_PATH, LEGACY_AUTH_PATH):
+        try:
+            path.unlink()
+        except FileNotFoundError:
+            pass
 
 
 def _parse_batch(body: str, procedure: str) -> Any:
@@ -144,9 +157,14 @@ def _humanise(message: str, procedure: str) -> str:
 class LiftoffAPI:
     """Thin synchronous client. One instance per tool call is fine."""
 
-    def __init__(self, base_url: str | None = None, timeout: float = 30.0) -> None:
+    def __init__(
+        self,
+        base_url: str | None = None,
+        timeout: float = 30.0,
+        client: httpx.Client | None = None,
+    ) -> None:
         self.base_url = (base_url or api_base()).rstrip("/")
-        self.http = httpx.Client(
+        self.http = client or httpx.Client(
             timeout=timeout,
             headers={"User-Agent": USER_AGENT, "Accept": "*/*"},
         )
@@ -165,8 +183,9 @@ class LiftoffAPI:
         stored = _load_tokens()
         if stored is None:
             raise AuthError(
-                "Not logged in to Liftoff. Run `liftoff-export auth login` once "
-                "(or set LIFTOFF_REFRESH_TOKEN) and try again."
+                "Not logged in to Liftoff. Run `liftoff-mcp-auth login` once "
+                "(or `liftoff-mcp-auth apple`, or set LIFTOFF_REFRESH_TOKEN) "
+                "and try again."
             )
         if stored.expires_at - timedelta(seconds=60) <= datetime.now(UTC):
             stored = self._refresh(stored.refresh_token, persist=True)
