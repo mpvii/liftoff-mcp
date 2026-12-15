@@ -24,6 +24,7 @@ MACRO_GOALS = "food.getMacroGoals"
 LOG_FOOD_ITEM = "food.logFoodItem"
 DELETE_FOOD_LOG = "food.deleteFoodLog"
 CREATE_CUSTOM_FOOD = "food.createCustomFood"
+UPDATE_CUSTOM_FOOD = "food.updateCustomFood"
 DELETE_CUSTOM_FOOD = "food.deleteCustomFood"
 UNSAVE_FOOD = "food.unsaveFood"
 EDIT_MACRO_GOALS = "food.editMacroGoals"
@@ -311,7 +312,14 @@ def build_custom_food(
     brand: str = "",
     serving_grams: float = 100,
 ) -> dict[str, Any]:
-    """A ``createCustomFood`` payload. Macros are per 100 g, like the catalogue."""
+    """A ``createCustomFood`` payload. Macros are per 100 g, like the catalogue.
+
+    Liftoff reads the macro fields as the amounts for one ``servingSize`` and
+    normalises them to per 100 g by dividing by ``servingSize / 100`` (a food
+    sent at 159 kcal per 100 g with a 95 g serving came back at 167 kcal per
+    100 g, i.e. 159 / 0.95). Scale them to the serving before sending so the
+    catalogue stores the per-100 g figures the caller supplied.
+    """
     if float(serving_grams) <= 0:
         raise ValueError("serving_grams must be greater than zero.")
     payload = build_manual_log(
@@ -328,6 +336,17 @@ def build_custom_food(
         serving_size=serving_grams,
         serving_unit="g",
     )
+    factor = float(serving_grams) / 100.0
+    for field in (
+        "calories",
+        "protein",
+        "carbs",
+        "fat",
+        "fiber",
+        "saturatedFat",
+        "transFat",
+    ):
+        payload[field] = round(payload[field] * factor, 2)
     return payload
 
 
@@ -522,6 +541,70 @@ def remove_food(api: Any, food: dict[str, Any]) -> dict[str, Any]:
     """Delete a custom food, or unsave a bookmarked one, depending on its kind."""
     procedure = DELETE_CUSTOM_FOOD if food.get("isCustom") else UNSAVE_FOOD
     return api.mutate(procedure, {"id": food.get("id")}) or {}
+
+
+def build_update_custom_food(
+    food: dict[str, Any],
+    *,
+    name: str | None = None,
+    brand: str | None = None,
+    calories: float | None = None,
+    protein_g: float | None = None,
+    carbs_g: float | None = None,
+    fat_g: float | None = None,
+    fiber_g: float | None = None,
+    saturated_fat_g: float | None = None,
+    trans_fat_g: float | None = None,
+    serving_grams: float | None = None,
+) -> dict[str, Any]:
+    """An ``updateCustomFood`` payload: the existing custom food, with overrides.
+
+    Liftoff replaces the whole food, so every field is filled from the current
+    record except the ones passed. Macros are per 100 g, like the catalogue,
+    and are scaled to the serving on the way out for the same reason as
+    ``build_custom_food``: the API normalises them by ``servingSize / 100``.
+    """
+    if not food.get("isCustom"):
+        raise ValueError(
+            "Only a custom food can be edited; a saved catalogue food cannot."
+        )
+    serving = default_grams(food) if serving_grams is None else float(serving_grams)
+    if serving <= 0:
+        raise ValueError("serving_grams must be greater than zero.")
+    raw = {
+        "calories": calories if calories is not None else food.get("calories"),
+        "protein": protein_g if protein_g is not None else food.get("protein"),
+        "carbs": carbs_g if carbs_g is not None else food.get("carbs"),
+        "fat": fat_g if fat_g is not None else food.get("fat"),
+        "fiber": fiber_g if fiber_g is not None else food.get("fiber"),
+        "saturatedFat": (
+            saturated_fat_g if saturated_fat_g is not None else food.get("saturatedFat")
+        ),
+        "transFat": (
+            trans_fat_g if trans_fat_g is not None else food.get("transFat")
+        ),
+    }
+    for key, value in raw.items():
+        if float(value) < 0:
+            raise ValueError(f"{key} cannot be negative.")
+    payload: dict[str, Any] = {
+        "id": food.get("id"),
+        "name": str(name if name is not None else food.get("name") or "").strip(),
+        "brand": str(brand if brand is not None else food.get("brand") or ""),
+        "servingSize": round(serving, 2),
+        "servingUnit": "g",
+    }
+    if not payload["name"]:
+        raise ValueError("A custom food needs a name.")
+    factor = serving / 100.0
+    for key, value in raw.items():
+        payload[key] = round(float(value) * factor, 2)
+    return payload
+
+
+def update_custom_food(api: Any, payload: dict[str, Any]) -> dict[str, Any]:
+    result = api.mutate(UPDATE_CUSTOM_FOOD, payload) or {}
+    return result.get("food", result)
 
 
 def set_goals(api: Any, payload: dict[str, float]) -> dict[str, Any]:

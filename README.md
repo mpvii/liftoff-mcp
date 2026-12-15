@@ -26,6 +26,7 @@ converts on the way out and on the way back in (`weight_lb` is included for refe
 | `liftoff_nutrition_log_food` | **write** | Logs a food by saved name/id or explicit macros |
 | `liftoff_nutrition_delete_log` | **write** | Deletes a diary entry by id (dry-run unless confirmed) |
 | `liftoff_nutrition_create_food` | **write** | Adds a custom food to the catalogue (dry-run unless confirmed) |
+| `liftoff_nutrition_update_food` | **write** | Edits a custom food (partial overrides, dry-run unless confirmed) |
 | `liftoff_nutrition_delete_food` | **write** | Deletes a custom food or unsaves a bookmarked one |
 | `liftoff_nutrition_set_goals` | **write** | Sets the four daily macro goals (dry-run unless confirmed) |
 | `liftoff_routine_create` | **write** | Creates a routine (dry-run unless `confirm=true`) |
