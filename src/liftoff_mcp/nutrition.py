@@ -311,7 +311,14 @@ def build_custom_food(
     brand: str = "",
     serving_grams: float = 100,
 ) -> dict[str, Any]:
-    """A ``createCustomFood`` payload. Macros are per 100 g, like the catalogue."""
+    """A ``createCustomFood`` payload. Macros are per 100 g, like the catalogue.
+
+    Liftoff reads the macro fields as the amounts for one ``servingSize`` and
+    normalises them to per 100 g by dividing by ``servingSize / 100`` (a food
+    sent at 159 kcal per 100 g with a 95 g serving came back at 167 kcal per
+    100 g, i.e. 159 / 0.95). Scale them to the serving before sending so the
+    catalogue stores the per-100 g figures the caller supplied.
+    """
     if float(serving_grams) <= 0:
         raise ValueError("serving_grams must be greater than zero.")
     payload = build_manual_log(
@@ -328,6 +335,17 @@ def build_custom_food(
         serving_size=serving_grams,
         serving_unit="g",
     )
+    factor = float(serving_grams) / 100.0
+    for field in (
+        "calories",
+        "protein",
+        "carbs",
+        "fat",
+        "fiber",
+        "saturatedFat",
+        "transFat",
+    ):
+        payload[field] = round(payload[field] * factor, 2)
     return payload
 
 

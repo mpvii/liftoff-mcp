@@ -532,8 +532,9 @@ def nutrition_create_food(
 
     Use this when a food is not in `nutrition_foods` and you will log it more
     than once. Macros are per 100 g/ml, matching Liftoff's catalogue.
-    `serving_grams` is the portion Liftoff shows (default 100 g); it does not
-    scale the macros. Nothing is written until `confirm=true`.
+    `serving_grams` is the portion Liftoff shows (default 100 g); the macros
+    are rescaled to that serving when sent, because Liftoff normalises them
+    back to per 100 g. Nothing is written until `confirm=true`.
     """
     payload = build_custom_food(
         name=name,

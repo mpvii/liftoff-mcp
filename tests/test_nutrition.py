@@ -174,7 +174,9 @@ def test_build_manual_log_and_validation() -> None:
         )
 
 
-def test_build_custom_food_is_per_100g() -> None:
+def test_build_custom_food_scales_to_the_serving() -> None:
+    """Liftoff divides the payload macros by servingSize/100, so send the
+    serving's amounts: 100 kcal per 100 g at a 30 g serving is 30 kcal."""
     payload = nutrition.build_custom_food(
         name="Test Food",
         meal="UNCATEGORIZED",
@@ -183,12 +185,40 @@ def test_build_custom_food_is_per_100g() -> None:
         carbs_g=10,
         fat_g=2,
         fiber_g=1,
+        saturated_fat_g=0.5,
         serving_grams=30,
     )
     assert payload["servingSize"] == 30
     assert payload["servingUnit"] == "g"
     assert payload["mealType"] == "UNCATEGORIZED"
+    assert payload["calories"] == 30
+    assert payload["protein"] == 3
+    assert payload["carbs"] == 3
+    assert payload["fat"] == 0.6
+    assert payload["fiber"] == 0.3
+    assert payload["saturatedFat"] == 0.15
+
+
+def test_build_custom_food_at_100g_is_unscaled() -> None:
+    payload = nutrition.build_custom_food(
+        name="Test Food",
+        meal="UNCATEGORIZED",
+        calories=100,
+        protein_g=10,
+        carbs_g=10,
+        fat_g=2,
+    )
+    assert payload["servingSize"] == 100
     assert payload["calories"] == 100
+    assert payload["protein"] == 10
+
+
+def test_build_custom_food_rejects_zero_serving() -> None:
+    with pytest.raises(ValueError, match="serving_grams"):
+        nutrition.build_custom_food(
+            name="X", meal="SNACK", calories=1, protein_g=1, carbs_g=1, fat_g=1,
+            serving_grams=0,
+        )
 
 
 def test_build_goal_payload_and_mapping() -> None:
