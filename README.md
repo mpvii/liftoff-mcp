@@ -18,6 +18,7 @@ converts on the way out and on the way back in (`weight_lb` is included for refe
 | `liftoff_exercise_delete` | **write** | Removes a custom exercise by id (dry-run unless confirmed) |
 | `liftoff_workouts_list` | read | Newest first, windowed, filtered by exercise |
 | `liftoff_bodyweights_list` | read | Recorded bodyweights in kg |
+| `liftoff_muscle_status` | read | Derived per-muscle recovery estimate (recovering / ready / untrained) |
 | `liftoff_workout_log` | **write** | Logs a completed workout at the current time |
 | `liftoff_nutrition_foods` | read | Saved foods and their macros per 100 g |
 | `liftoff_nutrition_day` | read | One day's food diary, meal totals and goal remainder |
@@ -43,6 +44,19 @@ converts on the way out and on the way back in (`weight_lb` is included for refe
 
 Every write tool returns the exact payload it would send and writes nothing until
 called again with `confirm=true`. Destructive changes are always previewed first.
+
+### Muscle recovery (derived, not Liftoff's)
+
+Liftoff's API has no soreness or readiness query — the app's bodygraph is a
+per-post PNG (`PostMedia` type `bodygraph`, surfaced as `bodygraph_url` on each
+workout) and no tRPC procedure we could find returns a muscle state. So
+`liftoff_muscle_status` estimates it locally: your logged workouts are mapped
+through `src/liftoff_mcp/data/muscle_map.json` (primary sets count 1.0,
+secondary 0.5) and a muscle is `recovering` inside a base window (72 h
+legs/back, 48 h chest/shoulders/arms/core, 36 h calves/forearms) plus 6 h per
+credited set above 4 in its last session, up to +24 h. `ready` once that window
+passes, `untrained` if not hit in 30 days. Treat it as a heuristic, not the
+app's verdict.
 
 ## Why writing is possible
 

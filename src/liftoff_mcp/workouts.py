@@ -65,6 +65,14 @@ def in_window(post: dict[str, Any], since: str | None, until: str | None) -> boo
     return True
 
 
+def bodygraph_url(post: dict[str, Any]) -> str | None:
+    """The Liftoff-rendered bodygraph image attached to a post, if any."""
+    for media in post.get("PostMedia") or []:
+        if media.get("type") == "bodygraph" and media.get("uri"):
+            return str(media.get("uri"))
+    return None
+
+
 def summarise_workout(post: dict[str, Any], include_sets: bool = True) -> dict[str, Any]:
     exercises = []
     total_sets = 0
@@ -104,6 +112,7 @@ def summarise_workout(post: dict[str, Any], include_sets: bool = True) -> dict[s
         "exercise_count": len(exercises),
         "set_count": total_sets,
         "volume_kg": kg(volume),
+        "bodygraph_url": bodygraph_url(post),
         "exercises": exercises,
     }
 
