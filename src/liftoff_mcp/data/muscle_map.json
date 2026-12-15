@@ -1,0 +1,934 @@
+{
+ "_source": "Primary/secondary muscle lists for the 45 exercises published on liftoffrank.com/exercises (scraped 2026-12-15), plus the remaining movements as reasonable anatomy equivalents mapped into the same vocabulary. Not a Liftoff API response.",
+ "exercises": {
+  "ab_wheel_rollout_gymbros": {
+   "name": "Ab Wheel Rollout",
+   "muscle": "Core",
+   "primary": [
+    "Abdominals"
+   ],
+   "secondary": [
+    "Obliques"
+   ]
+  },
+  "arnold_press_gymbros": {
+   "name": "Arnold Press",
+   "muscle": "Shoulders",
+   "primary": [
+    "Front Delt"
+   ],
+   "secondary": [
+    "Middle Delt",
+    "Rear Delt",
+    "Traps"
+   ]
+  },
+  "barbell_curl_gymbros": {
+   "name": "Barbell Curl",
+   "muscle": "Arms",
+   "primary": [
+    "Biceps"
+   ],
+   "secondary": [
+    "Forearms"
+   ]
+  },
+  "barbell_lunge_gymbros": {
+   "name": "Barbell Lunge",
+   "muscle": "Legs",
+   "primary": [
+    "Quadriceps",
+    "Glutes"
+   ],
+   "secondary": [
+    "Hamstrings"
+   ]
+  },
+  "barbell_shrug_gymbros": {
+   "name": "Barbell Shrug",
+   "muscle": "Back",
+   "primary": [
+    "Traps"
+   ],
+   "secondary": [
+    "Upper Back"
+   ]
+  },
+  "bench_press_gymbros": {
+   "name": "Bench Press",
+   "muscle": "Chest",
+   "primary": [
+    "Upper Chest",
+    "Lower Chest"
+   ],
+   "secondary": [
+    "Triceps",
+    "Front Delt"
+   ]
+  },
+  "bent_over_row_gymbros": {
+   "name": "Bent Over Row",
+   "muscle": "Back",
+   "primary": [
+    "Upper Back"
+   ],
+   "secondary": [
+    "Traps",
+    "Lats",
+    "Rear Delt",
+    "Lower Back"
+   ]
+  },
+  "box_jump_gymbros": {
+   "name": "Box Jump",
+   "muscle": "Legs",
+   "primary": [
+    "Quadriceps",
+    "Glutes",
+    "Calves"
+   ],
+   "secondary": [
+    "Hamstrings"
+   ]
+  },
+  "bulgarian_split_squat_gymbros": {
+   "name": "Bulgarian Split Squat",
+   "muscle": "Legs",
+   "primary": [
+    "Quadriceps"
+   ],
+   "secondary": [
+    "Hamstrings",
+    "Glutes"
+   ]
+  },
+  "cable_bicep_curl_gymbros": {
+   "name": "Cable Bicep Curl",
+   "muscle": "Arms",
+   "primary": [
+    "Biceps"
+   ],
+   "secondary": [
+    "Forearms"
+   ]
+  },
+  "cable_crunch_gymbros": {
+   "name": "Cable Crunch",
+   "muscle": "Core",
+   "primary": [
+    "Abdominals"
+   ],
+   "secondary": [
+    "Obliques"
+   ]
+  },
+  "cable_fly_gymbros": {
+   "name": "Cable Fly",
+   "muscle": "Chest",
+   "primary": [
+    "Upper Chest",
+    "Lower Chest"
+   ],
+   "secondary": []
+  },
+  "cable_hammer_curl_gymbros": {
+   "name": "Cable Hammer Curl",
+   "muscle": "Arms",
+   "primary": [
+    "Biceps",
+    "Forearms"
+   ],
+   "secondary": []
+  },
+  "cable_lateral_raise_gymbros": {
+   "name": "Cable Lateral Raise",
+   "muscle": "Shoulders",
+   "primary": [
+    "Middle Delt"
+   ],
+   "secondary": [
+    "Front Delt"
+   ]
+  },
+  "cable_upright_row_gymbros": {
+   "name": "Cable Upright Row",
+   "muscle": "Shoulders",
+   "primary": [
+    "Traps"
+   ],
+   "secondary": [
+    "Upper Back",
+    "Front Delt",
+    "Middle Delt"
+   ]
+  },
+  "cable_woodchopper_gymbros": {
+   "name": "Cable Woodchopper",
+   "muscle": "Core",
+   "primary": [
+    "Obliques"
+   ],
+   "secondary": [
+    "Abdominals"
+   ]
+  },
+  "captains_chair_knee_raise_gymbros": {
+   "name": "Captain's Chair Knee Raise",
+   "muscle": "Core",
+   "primary": [
+    "Abdominals"
+   ],
+   "secondary": [
+    "Obliques"
+   ]
+  },
+  "captains_chair_leg_raise_gymbros": {
+   "name": "Captain's Chair Leg Raise",
+   "muscle": "Core",
+   "primary": [
+    "Abdominals"
+   ],
+   "secondary": [
+    "Obliques"
+   ]
+  },
+  "chest_press_gymbros": {
+   "name": "Chest Press",
+   "muscle": "Chest",
+   "primary": [
+    "Upper Chest",
+    "Lower Chest"
+   ],
+   "secondary": [
+    "Triceps",
+    "Front Delt"
+   ]
+  },
+  "chest_supported_t_bar_row_gymbros": {
+   "name": "Chest Supported T Bar Row",
+   "muscle": "Back",
+   "primary": [
+    "Upper Back"
+   ],
+   "secondary": [
+    "Traps",
+    "Lats",
+    "Rear Delt"
+   ]
+  },
+  "chin_ups_gymbros": {
+   "name": "Chin Ups",
+   "muscle": "Back",
+   "primary": [
+    "Lats",
+    "Biceps",
+    "Forearms"
+   ],
+   "secondary": [
+    "Upper Back"
+   ]
+  },
+  "close_grip_bench_press_gymbros": {
+   "name": "Close Grip Bench Press",
+   "muscle": "Arms",
+   "primary": [
+    "Triceps"
+   ],
+   "secondary": [
+    "Upper Chest",
+    "Lower Chest"
+   ]
+  },
+  "close_grip_lat_pulldown_gymbros": {
+   "name": "Close Grip Lat Pulldown",
+   "muscle": "Back",
+   "primary": [
+    "Lats"
+   ],
+   "secondary": [
+    "Traps",
+    "Upper Back",
+    "Rear Delt",
+    "Biceps"
+   ]
+  },
+  "crunches_gymbros": {
+   "name": "Crunches",
+   "muscle": "Core",
+   "primary": [
+    "Abdominals"
+   ],
+   "secondary": []
+  },
+  "deadlift_gymbros": {
+   "name": "Deadlift",
+   "muscle": "Legs",
+   "primary": [
+    "Lower Back",
+    "Hamstrings",
+    "Glutes"
+   ],
+   "secondary": [
+    "Quadriceps",
+    "Forearms"
+   ]
+  },
+  "dips_gymbros": {
+   "name": "Dips",
+   "muscle": "Chest",
+   "primary": [
+    "Triceps",
+    "Lower Chest",
+    "Upper Chest"
+   ],
+   "secondary": [
+    "Front Delt"
+   ]
+  },
+  "dumbbell_bench_press_gymbros": {
+   "name": "Dumbbell Bench Press",
+   "muscle": "Chest",
+   "primary": [
+    "Upper Chest",
+    "Lower Chest"
+   ],
+   "secondary": [
+    "Triceps",
+    "Front Delt"
+   ]
+  },
+  "dumbbell_bulgarian_split_squat_gymbros": {
+   "name": "Dumbbell Bulgarian Split Squat",
+   "muscle": "Legs",
+   "primary": [
+    "Quadriceps"
+   ],
+   "secondary": [
+    "Hamstrings",
+    "Glutes"
+   ]
+  },
+  "dumbbell_curl_gymbros": {
+   "name": "Dumbbell Curl",
+   "muscle": "Arms",
+   "primary": [
+    "Biceps"
+   ],
+   "secondary": [
+    "Forearms"
+   ]
+  },
+  "dumbbell_fly_gymbros": {
+   "name": "Dumbbell Fly",
+   "muscle": "Chest",
+   "primary": [
+    "Upper Chest",
+    "Lower Chest"
+   ],
+   "secondary": [
+    "Front Delt"
+   ]
+  },
+  "dumbbell_lateral_raise_gymbros": {
+   "name": "Dumbbell Lateral Raise",
+   "muscle": "Shoulders",
+   "primary": [
+    "Middle Delt"
+   ],
+   "secondary": [
+    "Front Delt"
+   ]
+  },
+  "dumbbell_lunge_gymbros": {
+   "name": "Dumbbell Lunge",
+   "muscle": "Legs",
+   "primary": [
+    "Quadriceps",
+    "Glutes"
+   ],
+   "secondary": [
+    "Hamstrings"
+   ]
+  },
+  "dumbbell_reverse_curl_gymbros": {
+   "name": "Dumbbell Reverse Curl",
+   "muscle": "Arms",
+   "primary": [
+    "Forearms"
+   ],
+   "secondary": [
+    "Biceps"
+   ]
+  },
+  "dumbbell_romanian_deadlift_gymbros": {
+   "name": "Dumbbell Romanian Deadlift",
+   "muscle": "Legs",
+   "primary": [
+    "Hamstrings"
+   ],
+   "secondary": [
+    "Glutes",
+    "Lower Back"
+   ]
+  },
+  "dumbbell_row_gymbros": {
+   "name": "Dumbbell Row",
+   "muscle": "Back",
+   "primary": [
+    "Upper Back"
+   ],
+   "secondary": [
+    "Traps",
+    "Lats",
+    "Rear Delt",
+    "Lower Back"
+   ]
+  },
+  "dumbbell_shoulder_press_gymbros": {
+   "name": "Dumbbell Shoulder Press",
+   "muscle": "Shoulders",
+   "primary": [
+    "Front Delt"
+   ],
+   "secondary": [
+    "Middle Delt",
+    "Rear Delt",
+    "Triceps"
+   ]
+  },
+  "ez_bar_curl_gymbros": {
+   "name": "EZ Bar Curl",
+   "muscle": "Arms",
+   "primary": [
+    "Biceps"
+   ],
+   "secondary": [
+    "Forearms"
+   ]
+  },
+  "face_pull_gymbros": {
+   "name": "Face Pull",
+   "muscle": "Shoulders",
+   "primary": [
+    "Rear Delt"
+   ],
+   "secondary": [
+    "Upper Back"
+   ]
+  },
+  "front_squat_gymbros": {
+   "name": "Front Squat",
+   "muscle": "Legs",
+   "primary": [
+    "Quadriceps",
+    "Glutes"
+   ],
+   "secondary": [
+    "Hamstrings",
+    "Abductors"
+   ]
+  },
+  "goblet_squat_gymbros": {
+   "name": "Goblet Squat",
+   "muscle": "Legs",
+   "primary": [
+    "Quadriceps",
+    "Glutes"
+   ],
+   "secondary": [
+    "Hamstrings",
+    "Calves"
+   ]
+  },
+  "hammer_curl_gymbros": {
+   "name": "Hammer Curl",
+   "muscle": "Arms",
+   "primary": [
+    "Biceps"
+   ],
+   "secondary": [
+    "Forearms"
+   ]
+  },
+  "hanging_leg_raise_gymbros": {
+   "name": "Hanging Leg Raise",
+   "muscle": "Core",
+   "primary": [
+    "Abdominals"
+   ],
+   "secondary": [
+    "Obliques"
+   ]
+  },
+  "hex_bar_deadlift_gymbros": {
+   "name": "Hex Bar Deadlift",
+   "muscle": "Legs",
+   "primary": [
+    "Quadriceps",
+    "Glutes",
+    "Hamstrings"
+   ],
+   "secondary": [
+    "Lower Back",
+    "Traps",
+    "Forearms"
+   ]
+  },
+  "hip_abduction_gymbros": {
+   "name": "Hip Abduction",
+   "muscle": "Legs",
+   "primary": [
+    "Abductors"
+   ],
+   "secondary": [
+    "Glutes"
+   ]
+  },
+  "hip_adduction_gymbros": {
+   "name": "Hip Adduction",
+   "muscle": "Legs",
+   "primary": [
+    "Adductors"
+   ],
+   "secondary": []
+  },
+  "hip_thrust_gymbros": {
+   "name": "Hip Thrust",
+   "muscle": "Legs",
+   "primary": [
+    "Glutes",
+    "Hamstrings"
+   ],
+   "secondary": [
+    "Quadriceps",
+    "Lower Back"
+   ]
+  },
+  "horizontal_leg_press_gymbros": {
+   "name": "Horizontal Leg Press",
+   "muscle": "Legs",
+   "primary": [
+    "Quadriceps",
+    "Hamstrings"
+   ],
+   "secondary": [
+    "Glutes",
+    "Calves"
+   ]
+  },
+  "incline_bench_press_gymbros": {
+   "name": "Incline Bench Press",
+   "muscle": "Chest",
+   "primary": [
+    "Upper Chest"
+   ],
+   "secondary": [
+    "Front Delt",
+    "Triceps"
+   ]
+  },
+  "incline_dumbbell_bench_press_gymbros": {
+   "name": "Incline Dumbbell Bench Press",
+   "muscle": "Chest",
+   "primary": [
+    "Upper Chest"
+   ],
+   "secondary": [
+    "Front Delt",
+    "Triceps"
+   ]
+  },
+  "lat_pulldown_gymbros": {
+   "name": "Lat Pulldown",
+   "muscle": "Back",
+   "primary": [
+    "Lats"
+   ],
+   "secondary": [
+    "Traps",
+    "Upper Back",
+    "Rear Delt",
+    "Biceps"
+   ]
+  },
+  "leg_extension_gymbros": {
+   "name": "Leg Extension",
+   "muscle": "Legs",
+   "primary": [
+    "Quadriceps"
+   ],
+   "secondary": []
+  },
+  "low_to_high_cable_fly_gymbros": {
+   "name": "Low to High Cable Fly",
+   "muscle": "Chest",
+   "primary": [
+    "Upper Chest",
+    "Lower Chest"
+   ],
+   "secondary": [
+    "Front Delt"
+   ]
+  },
+  "lying_dumbbell_tricep_extension_gymbros": {
+   "name": "Lying Dumbbell Tricep Extension",
+   "muscle": "Arms",
+   "primary": [
+    "Triceps"
+   ],
+   "secondary": [
+    "Forearms"
+   ]
+  },
+  "lying_leg_curl_gymbros": {
+   "name": "Lying Leg Curl",
+   "muscle": "Legs",
+   "primary": [
+    "Hamstrings"
+   ],
+   "secondary": []
+  },
+  "lying_tricep_extension_gymbros": {
+   "name": "Lying Tricep Extension",
+   "muscle": "Arms",
+   "primary": [
+    "Triceps"
+   ],
+   "secondary": [
+    "Forearms"
+   ]
+  },
+  "machine_chest_fly_gymbros": {
+   "name": "Machine Chest Fly",
+   "muscle": "Chest",
+   "primary": [
+    "Upper Chest",
+    "Lower Chest"
+   ],
+   "secondary": [
+    "Front Delt"
+   ]
+  },
+  "machine_hip_thrust_gymbros": {
+   "name": "Machine Hip Thrust",
+   "muscle": "Legs",
+   "primary": [
+    "Glutes",
+    "Hamstrings"
+   ],
+   "secondary": [
+    "Quadriceps",
+    "Lower Back"
+   ]
+  },
+  "machine_reverse_fly_gymbros": {
+   "name": "Machine Reverse Fly",
+   "muscle": "Shoulders",
+   "primary": [
+    "Rear Delt"
+   ],
+   "secondary": [
+    "Upper Back"
+   ]
+  },
+  "machine_row_gymbros": {
+   "name": "Machine Row",
+   "muscle": "Back",
+   "primary": [
+    "Upper Back",
+    "Lats"
+   ],
+   "secondary": [
+    "Biceps",
+    "Rear Delt",
+    "Traps"
+   ]
+  },
+  "machine_shoulder_press_gymbros": {
+   "name": "Machine Shoulder Press",
+   "muscle": "Shoulders",
+   "primary": [
+    "Front Delt",
+    "Middle Delt"
+   ],
+   "secondary": [
+    "Triceps"
+   ]
+  },
+  "military_press_gymbros": {
+   "name": "Military Press",
+   "muscle": "Shoulders",
+   "primary": [
+    "Front Delt"
+   ],
+   "secondary": [
+    "Middle Delt",
+    "Triceps"
+   ]
+  },
+  "neutral_grip_lat_pulldown_gymbros": {
+   "name": "Neutral Grip Lat Pulldown",
+   "muscle": "Back",
+   "primary": [
+    "Lats"
+   ],
+   "secondary": [
+    "Traps",
+    "Upper Back",
+    "Rear Delt",
+    "Biceps"
+   ]
+  },
+  "neutral_grip_pull_ups_gymbros": {
+   "name": "Neutral Grip Pull Ups",
+   "muscle": "Back",
+   "primary": [
+    "Lats"
+   ],
+   "secondary": [
+    "Upper Back",
+    "Biceps"
+   ]
+  },
+  "preacher_curl_gymbros": {
+   "name": "Preacher Curl",
+   "muscle": "Arms",
+   "primary": [
+    "Biceps"
+   ],
+   "secondary": [
+    "Forearms"
+   ]
+  },
+  "pull_ups_gymbros": {
+   "name": "Pull Ups",
+   "muscle": "Back",
+   "primary": [
+    "Lats"
+   ],
+   "secondary": [
+    "Upper Back",
+    "Biceps"
+   ]
+  },
+  "push_ups_gymbros": {
+   "name": "Push Ups",
+   "muscle": "Chest",
+   "primary": [
+    "Upper Chest",
+    "Lower Chest"
+   ],
+   "secondary": [
+    "Triceps",
+    "Front Delt"
+   ]
+  },
+  "reverse_grip_lat_pulldown_gymbros": {
+   "name": "Reverse Grip Lat Pulldown",
+   "muscle": "Back",
+   "primary": [
+    "Lats"
+   ],
+   "secondary": [
+    "Traps",
+    "Upper Back",
+    "Rear Delt",
+    "Biceps"
+   ]
+  },
+  "romanian_deadlift_gymbros": {
+   "name": "Romanian Deadlift",
+   "muscle": "Legs",
+   "primary": [
+    "Hamstrings"
+   ],
+   "secondary": [
+    "Glutes",
+    "Lower Back",
+    "Upper Back",
+    "Lats"
+   ]
+  },
+  "running_gymbros": {
+   "name": "Running",
+   "muscle": "Cardio",
+   "primary": [
+    "Cardio"
+   ],
+   "secondary": []
+  },
+  "russian_twist_gymbros": {
+   "name": "Russian Twist",
+   "muscle": "Core",
+   "primary": [
+    "Obliques"
+   ],
+   "secondary": [
+    "Abdominals"
+   ]
+  },
+  "seated_cable_row_gymbros": {
+   "name": "Seated Cable Row",
+   "muscle": "Back",
+   "primary": [
+    "Upper Back",
+    "Lats"
+   ],
+   "secondary": [
+    "Biceps",
+    "Rear Delt",
+    "Traps"
+   ]
+  },
+  "seated_calf_raise_gymbros": {
+   "name": "Seated Calf Raise",
+   "muscle": "Legs",
+   "primary": [
+    "Calves"
+   ],
+   "secondary": []
+  },
+  "seated_dumbbell_curl_gymbros": {
+   "name": "Seated Dumbbell Curl",
+   "muscle": "Arms",
+   "primary": [
+    "Biceps"
+   ],
+   "secondary": [
+    "Forearms"
+   ]
+  },
+  "seated_dumbbell_shoulder_press_gymbros": {
+   "name": "Seated Dumbbell Shoulder Press",
+   "muscle": "Shoulders",
+   "primary": [
+    "Front Delt"
+   ],
+   "secondary": [
+    "Middle Delt",
+    "Rear Delt",
+    "Triceps"
+   ]
+  },
+  "seated_leg_curl_gymbros": {
+   "name": "Seated Leg Curl",
+   "muscle": "Legs",
+   "primary": [
+    "Hamstrings"
+   ],
+   "secondary": []
+  },
+  "sled_leg_press_gymbros": {
+   "name": "Sled Leg Press",
+   "muscle": "Legs",
+   "primary": [
+    "Quadriceps",
+    "Hamstrings"
+   ],
+   "secondary": [
+    "Glutes",
+    "Calves"
+   ]
+  },
+  "smith_machine_incline_bench_press_gymbros": {
+   "name": "Smith Machine Incline Bench Press",
+   "muscle": "Chest",
+   "primary": [
+    "Upper Chest"
+   ],
+   "secondary": [
+    "Front Delt",
+    "Triceps"
+   ]
+  },
+  "squat_gymbros": {
+   "name": "Squat",
+   "muscle": "Legs",
+   "primary": [
+    "Quadriceps",
+    "Hamstrings",
+    "Glutes"
+   ],
+   "secondary": [
+    "Lower Back",
+    "Calves",
+    "Adductors"
+   ]
+  },
+  "step_ups_gymbros": {
+   "name": "Step Ups",
+   "muscle": "Legs",
+   "primary": [
+    "Quadriceps",
+    "Glutes"
+   ],
+   "secondary": [
+    "Hamstrings"
+   ]
+  },
+  "sumo_deadlift_gymbros": {
+   "name": "Sumo Deadlift",
+   "muscle": "Legs",
+   "primary": [
+    "Glutes",
+    "Quadriceps",
+    "Hamstrings",
+    "Lower Back"
+   ],
+   "secondary": [
+    "Upper Back",
+    "Forearms"
+   ]
+  },
+  "t_bar_row_gymbros": {
+   "name": "T Bar Row",
+   "muscle": "Back",
+   "primary": [
+    "Upper Back"
+   ],
+   "secondary": [
+    "Traps",
+    "Lats",
+    "Rear Delt",
+    "Lower Back"
+   ]
+  },
+  "tricep_pushdown_gymbros": {
+   "name": "Tricep Pushdown",
+   "muscle": "Arms",
+   "primary": [
+    "Triceps"
+   ],
+   "secondary": []
+  },
+  "tricep_rope_pushdown_gymbros": {
+   "name": "Tricep Rope Pushdown",
+   "muscle": "Arms",
+   "primary": [
+    "Triceps"
+   ],
+   "secondary": []
+  },
+  "upright_row_gymbros": {
+   "name": "Upright Row",
+   "muscle": "Shoulders",
+   "primary": [
+    "Traps"
+   ],
+   "secondary": [
+    "Upper Back",
+    "Front Delt",
+    "Middle Delt"
+   ]
+  },
+  "zottman_curl_gymbros": {
+   "name": "Zottman Curl",
+   "muscle": "Arms",
+   "primary": [
+    "Biceps",
+    "Forearms"
+   ],
+   "secondary": []
+  }
+ }
+}

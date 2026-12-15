@@ -57,6 +57,7 @@ src/liftoff_mcp/schedule.py  weekly template + concrete scheduled workouts + pla
 src/liftoff_mcp/nutrition.py food diary, saved-food catalogue, macro goals
 src/liftoff_mcp/completed.py completed-workout payload via post.create
 src/liftoff_mcp/workouts.py  read-only workout and bodyweight views
+src/liftoff_mcp/recovery.py  derived per-muscle recovery estimate + bodygraph image link
 src/liftoff_mcp/stack_sync.py one-way Stack session -> completed marker
 src/liftoff_mcp/server.py    MCPServer tools (stdio by default)
 scripts/discover.py          safe 405/Zod probe for new procedures
@@ -67,6 +68,11 @@ scripts/discover.py          safe 405/Zod probe for new procedures
 Queries: `post.getMyPosts`, `fitnessService.fetchUserPresetsWithFolders`,
 `fitnessService.fetchUserExercises`, `user.refreshToken`, `schedule.getSchedule`,
 `workoutSchedule.get`.
+
+There is no catalogue procedure and **no recovery/soreness procedure** (a
+4,000-name probe of `fitnessService.*`/`post.*`/`user.*`/`recovery.*` etc. found
+none), and no exercise muscle API beyond `fetchUserExercises` for custom
+exercises. `muscle_status` is therefore derived locally — see `recovery.py`.
 
 Auth: `user.signIn` is a mutation taking
 `{provider, ...}` where `provider` is `gymbros` (`usernameOrEmail` + `password`),

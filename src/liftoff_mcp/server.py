@@ -49,6 +49,7 @@ from .nutrition import (
 from .nutrition import (
     catalogue as food_catalogue,
 )
+from .recovery import muscle_status_report
 from .routines import (
     create_routine,
     delete_routine,
@@ -301,6 +302,24 @@ def bodyweights_list(since: str | None = None, until: str | None = None) -> dict
     so gaps are rest days, not missing data.
     """
     return list_bodyweights(_api(), since=since, until=until)
+
+
+@mcp.tool()
+def muscle_status(days: int = 14) -> dict[str, Any]:
+    """Derived per-muscle recovery estimate: recovering, ready, or untrained.
+
+    Read-only. Liftoff's API exposes no soreness/readiness query, so this is
+    computed from your logged workouts plus a bundled exercise -> muscle map
+    (the app's own bodygraph is a per-workout image, not a query). Primary
+    muscles take full set credit and secondary muscles half; `recovery_hours`
+    is 72 h for legs/back, 48 h for chest/shoulders/arms/core and 36 h for
+    calves/forearms, plus 6 h per credited set above 4 in the last session
+    (max +24 h). It is an estimate, not the app's own readout — check how you
+    actually feel before changing a session. `days` sets the window for
+    `sets_in_window`; `latest_workout.bodygraph_url` links Liftoff's rendered
+    bodygraph image for the most recent session.
+    """
+    return muscle_status_report(_api(), days=days)
 
 
 @mcp.tool()
