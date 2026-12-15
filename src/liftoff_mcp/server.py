@@ -30,6 +30,7 @@ from .nutrition import (
     build_food_log,
     build_goal_payload,
     build_manual_log,
+    build_update_custom_food,
     create_custom_food,
     day_query,
     delete_log,
@@ -45,6 +46,7 @@ from .nutrition import (
     summarise_day,
     summarise_entry,
     summarise_food,
+    update_custom_food,
 )
 from .nutrition import (
     catalogue as food_catalogue,
@@ -557,6 +559,58 @@ def nutrition_create_food(
         }
     created = create_custom_food(_api(), payload)
     return {"dry_run": False, "created": created}
+
+
+@mcp.tool()
+def nutrition_update_food(
+    food_id: str,
+    name: str | None = None,
+    brand: str | None = None,
+    calories: float | None = None,
+    protein_g: float | None = None,
+    carbs_g: float | None = None,
+    fat_g: float | None = None,
+    fiber_g: float | None = None,
+    saturated_fat_g: float | None = None,
+    trans_fat_g: float | None = None,
+    serving_grams: float | None = None,
+    confirm: bool = False,
+) -> dict[str, Any]:
+    """Edit a custom food in your Liftoff catalogue (dry-run unless confirm=true).
+
+    Pass the food id from `nutrition_foods` and only the fields to change; the
+    rest are kept from the current record (Liftoff replaces the whole food).
+    Macros are per 100 g/ml, matching the catalogue. Only a custom food can be
+    edited — a saved catalogue food has to be unsaved and saved again instead.
+    Nothing is written until `confirm=true`.
+    """
+    api = _api()
+    foods = list(api.query(FOODS) or [])
+    food = next((item for item in foods if str(item.get("id")) == str(food_id)), None)
+    if food is None:
+        raise ValueError(f"No saved food with id {food_id!r}; check `nutrition_foods`.")
+    payload = build_update_custom_food(
+        food,
+        name=name,
+        brand=brand,
+        calories=calories,
+        protein_g=protein_g,
+        carbs_g=carbs_g,
+        fat_g=fat_g,
+        fiber_g=fiber_g,
+        saturated_fat_g=saturated_fat_g,
+        trans_fat_g=trans_fat_g,
+        serving_grams=serving_grams,
+    )
+    if not confirm:
+        return {
+            "dry_run": True,
+            "current": summarise_food(food),
+            "would_update": payload,
+            "note": "Nothing was written. Call again with confirm=true to update it.",
+        }
+    updated = update_custom_food(api, payload)
+    return {"dry_run": False, "updated": updated}
 
 
 @mcp.tool()

@@ -324,3 +324,66 @@ def test_catalogue_filters_and_limits() -> None:
     limited = nutrition.catalogue(api, limit=1)
     assert limited["count"] == 1
     assert limited["total_matches"] == 2
+
+
+CUSTOM_SAUCE = {
+    "id": "food-sauce",
+    "name": "Sauce",
+    "brand": "Specially Selected",
+    "calories": 159,
+    "protein": 1.3,
+    "carbs": 10,
+    "fat": 12.3,
+    "fiber": 1.5,
+    "saturatedFat": 1.4,
+    "transFat": 0,
+    "isCustom": True,
+    "foodPortions": [{"label": "1 serving (95g)", "gramWeight": 95}],
+}
+
+
+def test_build_update_custom_food_keeps_values_and_scales_to_serving() -> None:
+    payload = nutrition.build_update_custom_food(CUSTOM_SAUCE, calories=159)
+    assert payload["id"] == "food-sauce"
+    assert payload["name"] == "Sauce"
+    assert payload["brand"] == "Specially Selected"
+    assert payload["servingSize"] == 95
+    assert payload["servingUnit"] == "g"
+    # Liftoff normalises by servingSize/100, so the payload carries the
+    # serving's amounts: per-100 g figures x serving/100.
+    assert payload["calories"] == 151.05
+    assert payload["protein"] == 1.23
+    assert payload["carbs"] == 9.5
+    assert payload["fat"] == 11.69
+    assert payload["fiber"] == 1.42
+    assert payload["saturatedFat"] == 1.33
+    assert payload["transFat"] == 0
+
+
+def test_build_update_custom_food_applies_overrides_and_serving() -> None:
+    payload = nutrition.build_update_custom_food(
+        CUSTOM_SAUCE, calories=200, protein_g=5, serving_grams=200, brand="Aldi"
+    )
+    assert payload["servingSize"] == 200
+    assert payload["calories"] == 400  # 200 per 100 g x 200 g serving
+    assert payload["protein"] == 10  # 5 per 100 g x 2
+    assert payload["brand"] == "Aldi"
+    assert payload["carbs"] == 20  # kept from the record, scaled x2
+
+
+def test_build_update_custom_food_refuses_non_custom_and_negative() -> None:
+    saved = {**CUSTOM_SAUCE, "isCustom": False}
+    with pytest.raises(ValueError, match="custom food"):
+        nutrition.build_update_custom_food(saved, calories=100)
+    with pytest.raises(ValueError, match="cannot be negative"):
+        nutrition.build_update_custom_food(CUSTOM_SAUCE, calories=-1)
+    with pytest.raises(ValueError, match="serving_grams"):
+        nutrition.build_update_custom_food(CUSTOM_SAUCE, serving_grams=0)
+
+
+def test_update_custom_food_calls_the_mutation() -> None:
+    api = FakeAPI(mutate_result={"food": {"id": "food-sauce", "calories": 159}})
+    result = nutrition.update_custom_food(api, {"id": "food-sauce"})
+    assert result == {"id": "food-sauce", "calories": 159}
+    assert api.mutations[0][0] == "food.updateCustomFood"
+    assert api.mutations[0][1] == {"id": "food-sauce"}
