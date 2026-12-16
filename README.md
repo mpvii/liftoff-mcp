@@ -196,6 +196,10 @@ call with `confirm=true`. The routine appears in the Liftoff app immediately.
 `nutrition_foods` resolves the saved food, `nutrition_log_food` previews the scaled
 macros, and the confirmed write shows up in `nutrition_day` beside the goal remainder.
 
+For a superset, pass an optional non-empty `superset` string on each exercise in the
+group (for example the same label on both); omit it or use `null` for a straight set.
+`routine_show` returns each exercise's `superset` field.
+
 > "Log today's Stack speed session as the Speed Training marker."
 
 `liftoff-sync-stack` reads the latest session from `stack-system-mcp`, checks
@@ -232,6 +236,8 @@ executing it, and an invalid POST returns the Zod field list without side effect
 - Liftoff is unofficial and version-pinned. If calls fail with "server is
   deprecated", set `LIFTOFF_API_BASE` to the host the current app uses.
 - `routine_update` replaces the whole routine; there is no partial edit procedure.
+- Routine `superset` values are passed through as strings; `liftoff-mcp` does not
+  reinterpret the grouping convention.
 - `nutrition_foods` is your saved/recent food catalogue, not Liftoff's global food
   database. For anything else, pass explicit macros to `nutrition_log_food` or add
   it with `nutrition_create_food`.

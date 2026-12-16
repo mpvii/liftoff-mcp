@@ -47,6 +47,15 @@ def build_preset(
     exercise_data: list[dict[str, Any]] = []
     for index, item in enumerate(exercises):
         exercise = resolve_exercise(catalog, item)
+        raw_superset = item.get("superset")
+        if raw_superset is None:
+            superset = None
+        elif not isinstance(raw_superset, str):
+            raise ValueError(f'"{exercise.name}" superset must be a non-empty string or null.')
+        else:
+            superset = raw_superset.strip()
+            if not superset:
+                raise ValueError(f'"{exercise.name}" superset must not be blank.')
         raw_sets = item.get("sets")
         if not raw_sets:
             raise ValueError(f'"{exercise.name}" has no sets.')
@@ -73,7 +82,7 @@ def build_preset(
                 "exerciseName": exercise.name,
                 "exerciseId": exercise.exercise_id,
                 "exerciseTypes": exercise.code,
-                "superset": None,
+                "superset": superset,
                 "exerciseCuid": new_cuid(),
                 "marketExerciseCuid": None,
                 "exerciseNotes": item.get("notes"),
@@ -104,6 +113,7 @@ def summarise_preset(preset: dict[str, Any], include_sets: bool = True) -> dict[
             "name": item.get("exerciseName"),
             "exercise_id": item.get("exerciseId"),
             "type": exercise_code,
+            "superset": item.get("superset"),
             "set_count": len(sets),
         }
         if include_sets:
