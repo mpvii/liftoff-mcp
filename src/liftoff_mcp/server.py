@@ -183,7 +183,8 @@ def routine_show(name_or_id: str, include_sets: bool = True) -> dict[str, Any]:
     """Show one routine by name (case-insensitive) or id, with every set in kg.
 
     Read-only. Use this before `routine_update`, which replaces the whole
-    routine and therefore needs the complete exercise list back.
+    routine and therefore needs the complete exercise list back. Each exercise
+    includes its nullable `superset` field.
     """
     api = _api()
     preset = find_preset(api.presets(), name_or_id)
@@ -693,7 +694,9 @@ def routine_create(
     Each exercise needs `exercise` (a name) or `exercise_id` (from
     exercises_search). Each set takes `weight_kg` and `reps` (or `duration_s`,
     `distance_km` for cardio), an optional `type` (normal/warmup/dropset), and an
-    optional exercise-level `notes`. Weights are kilograms.
+    optional exercise-level `notes`. Weights are kilograms. An optional
+    exercise-level `superset` is a non-empty string (Liftoff's nullable superset
+    field, passed through as-is); omit it or pass null for a straight set.
 
     Nothing is written until you call this again with confirm=true; the first
     call returns the exact preview, including any duplicate routine names.
@@ -716,7 +719,9 @@ def routine_update(
 
     Liftoff's edit has no partial mode: this replaces the WHOLE exercise list.
     Call `routine_show` first, modify that list, and pass all of it back.
-    Set inputs are the same shape as `routine_create` (kilograms).
+    Set inputs and optional exercise-level `notes`/`superset` are the same shape
+    as `routine_create` (kilograms); `routine_show` returns each exercise's
+    `superset` field.
     """
     api = _api()
     return update_routine(

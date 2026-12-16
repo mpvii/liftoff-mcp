@@ -42,6 +42,58 @@ def test_build_preset_shape() -> None:
     assert [s["setIndex"] for s in first["setsData"]] == [0, 1]
 
 
+def test_build_preset_passes_superset_through() -> None:
+    payload = build_preset(
+        catalog(),
+        "Superset Push",
+        [
+            {
+                "exercise": "bench",
+                "superset": "  arm-pair  ",
+                "sets": [{"weight_kg": 80, "reps": 8}],
+            },
+            {
+                "exercise": "dips",
+                "superset": "arm-pair",
+                "sets": [{"weight_kg": 10, "reps": 10}],
+            },
+            {"exercise": "golf", "superset": None, "sets": [{"duration_s": 60}]},
+        ],
+    )
+    first, second, third = payload["exerciseData"]
+    assert first["superset"] == "arm-pair"
+    assert second["superset"] == "arm-pair"
+    assert third["superset"] is None
+    assert summarise_preset(payload)["exercises"][0]["superset"] == "arm-pair"
+
+
+def test_build_preset_rejects_invalid_superset() -> None:
+    with pytest.raises(ValueError, match="superset must be a non-empty string"):
+        build_preset(
+            catalog(),
+            "Bad Superset",
+            [
+                {
+                    "exercise": "bench",
+                    "superset": 1,
+                    "sets": [{"weight_kg": 80, "reps": 8}],
+                }
+            ],
+        )
+    with pytest.raises(ValueError, match="superset must not be blank"):
+        build_preset(
+            catalog(),
+            "Blank Superset",
+            [
+                {
+                    "exercise": "bench",
+                    "superset": "   ",
+                    "sets": [{"weight_kg": 80, "reps": 8}],
+                }
+            ],
+        )
+
+
 def test_build_preset_rejects_empty() -> None:
     with pytest.raises(ValueError, match="name"):
         build_preset(catalog(), " ", [{"exercise": "bench", "sets": [{"weight_kg": 1, "reps": 1}]}])
@@ -59,6 +111,7 @@ def test_summarise_decodes_kilograms() -> None:
                 "exerciseName": "Bench Press",
                 "exerciseId": "bench_press_gymbros",
                 "exerciseTypes": "WR",
+                "superset": "push-pair",
                 "setsData": [
                     {
                         "setIndex": 0,
@@ -73,6 +126,7 @@ def test_summarise_decodes_kilograms() -> None:
     summary = summarise_preset(preset)
     assert summary["exercise_count"] == 1
     assert summary["set_count"] == 1
+    assert summary["exercises"][0]["superset"] == "push-pair"
     assert summary["exercises"][0]["sets"][0]["weight_kg"] == pytest.approx(100)
     assert summary["exercises"][0]["sets"][0]["reps"] == 5
 

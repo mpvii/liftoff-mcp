@@ -138,8 +138,10 @@ takes a bare string id and returns that id as a bare string. `createPreset`
 needs `id`, `name`, `isPublic`, `exerciseData[]`; each exercise needs
 `exerciseIndex`, `exerciseName`, `exerciseId`, `exerciseTypes`, `superset`,
 `exerciseCuid`, `marketExerciseCuid`, `setsData[]`; each set needs `setIndex`,
-`setType`, `inputOne`, `inputTwo`. The server assigns the real preset id, so
-read it from the response.
+`setType`, `inputOne`, `inputTwo`. `superset` is a nullable string; routine
+tools accept an optional non-empty string on each exercise, strip it, pass it
+through unchanged, and return it from `routine_show` (omit/null = straight
+set). The server assigns the real preset id, so read it from the response.
 
 `createExercise` needs `name`, `exerciseTypes`, `muscle`, `primaryMuscles[]`,
 `secondaryMuscles[]`, `equipment[]`, `difficulty`, `instructions`, `imageURI`,
